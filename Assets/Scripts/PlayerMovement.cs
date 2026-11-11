@@ -5,6 +5,9 @@ public class PlayerMovement : MonoBehaviour
 {
     private CharacterController cc;
     private Camera mainCamera;
+    private Vector3 referenceForward;
+    private Vector3 referenceRight;
+    
     private PlayerCombat combat;
 
     [Header("Movimiento")]
@@ -141,20 +144,35 @@ public class PlayerMovement : MonoBehaviour
     {
         bool targeting = combat != null && combat.IsTargeting;
         bool inputActive = moveInput.sqrMagnitude > 0.01f;
-        bool airShooting = combat != null && combat.IsAirShooting;
 
+        bool wasInputActive = lastRawInput.sqrMagnitude > 0.01f;
+        bool airShooting = combat != null && combat.IsAirShooting;
+        /*
         Vector3 camForward = mainCamera.transform.forward;
         Vector3 camRight = mainCamera.transform.right;
         camForward.y = 0f;
         camRight.y = 0f;
         camForward.Normalize();
         camRight.Normalize();
-
+        */
+        if (inputActive && !wasInputActive)
+        {
+            referenceForward = mainCamera.transform.forward;
+            referenceRight = mainCamera.transform.right;
+            referenceForward.y = 0f;
+            referenceRight.y = 0f;
+            referenceForward.Normalize();
+            referenceRight.Normalize();
+            
+        }
+        
+        
         if (inputActive)
         {
-            if (moveInput != lastRawInput)
-            {
-                Vector3 dir = camForward * moveInput.y + camRight * moveInput.x;
+            //if (moveInput != lastRawInput)
+            //{
+                //Vector3 dir = camForward * moveInput.y + camRight * moveInput.x;
+                Vector3 dir = referenceForward * moveInput.y + referenceRight * moveInput.x;
                 if (dir.sqrMagnitude > 0.0001f)
                 {
                     lockedWorldDirection = dir.normalized;
@@ -162,7 +180,7 @@ public class PlayerMovement : MonoBehaviour
                     if (!targeting)
                         transform.forward = lockedWorldDirection;
                 }
-            }
+            //}
         }
         else
         {
