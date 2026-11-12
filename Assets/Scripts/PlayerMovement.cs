@@ -7,7 +7,7 @@ public class PlayerMovement : MonoBehaviour
     private Camera mainCamera;
     private Vector3 referenceForward;
     private Vector3 referenceRight;
-    
+
     private PlayerCombat combat;
 
     [Header("Movimiento")]
@@ -36,7 +36,10 @@ public class PlayerMovement : MonoBehaviour
     private Vector3 pendingForwardMove = Vector3.zero;
     private Vector3 pendingJumpMove = Vector3.zero;
 
-    // Propiedades públicas (lectura)
+    [Header("Impulso de ataque")]
+    private Vector3 attackImpulseVelocity = Vector3.zero;
+    private float attackImpulseEndTime = 0f;
+
     public Vector2 MoveInput => moveInput;
     public Vector3 LockedDirection => lockedWorldDirection;
     public bool HasDirection => hasDirection;
@@ -45,6 +48,7 @@ public class PlayerMovement : MonoBehaviour
     public float CurrentSpeed => hasDirection && moveInput.sqrMagnitude > 0.01f
         ? speed * Mathf.Clamp01(moveInput.magnitude)
         : 0f;
+    public bool CanMove => combat == null || !combat.IsAttacking;
 
     private void Start()
     {
@@ -58,8 +62,6 @@ public class PlayerMovement : MonoBehaviour
         HandleMovement();
     }
 
-    // --- Input ---
-
     public void OnMove(InputAction.CallbackContext context)
     {
         moveInput = context.ReadValue<Vector2>();
@@ -68,6 +70,9 @@ public class PlayerMovement : MonoBehaviour
     public void OnJump(InputAction.CallbackContext context)
     {
         if (!context.performed || !cc.isGrounded) return;
+
+        if (combat != null && combat.IsAttacking)
+            combat.CancelAttack();
 
         bool targeting = combat != null && combat.IsTargeting;
 
@@ -138,23 +143,28 @@ public class PlayerMovement : MonoBehaviour
         verticalVelocity.y = lift;
     }
 
-    // --- Movimiento ---
+    public void ApplyAttackImpulse(float speed, float duration)
+    {
+        Vector3 forward = transform.forward;
+        forward.y = 0f;
+        if (forward.sqrMagnitude < 0.0001f) return;
+        forward.Normalize();
+
+        attackImpulseVelocity = forward * speed;
+        attackImpulseEndTime = Time.time + duration;
+    }
 
     private void HandleMovement()
     {
         bool targeting = combat != null && combat.IsTargeting;
         bool inputActive = moveInput.sqrMagnitude > 0.01f;
-
         bool wasInputActive = lastRawInput.sqrMagnitude > 0.01f;
-        bool airShooting = combat != null && combat.IsAirShooting;
-        /*
-        Vector3 camForward = mainCamera.transform.forward;
-        Vector3 camRight = mainCamera.transform.right;
-        camForward.y = 0f;
-        camRight.y = 0f;
-        camForward.Normalize();
-        camRight.Normalize();
-        */
+        bool attacking = combat != null && combat.IsAttacking;
+        bool isGroundFire = combat != null
+                            && combat.CurrentAttack == PlayerCombat.AttackState.Fire
+                            && !combat.IsAttackingInAir;
+        bool blockMovement = attacking && !isGroundFire;
+
         if (inputActive && !wasInputActive)
         {
             referenceForward = mainCamera.transform.forward;
@@ -163,24 +173,18 @@ public class PlayerMovement : MonoBehaviour
             referenceRight.y = 0f;
             referenceForward.Normalize();
             referenceRight.Normalize();
-            
         }
-        
-        
+
         if (inputActive)
         {
-            //if (moveInput != lastRawInput)
-            //{
-                //Vector3 dir = camForward * moveInput.y + camRight * moveInput.x;
-                Vector3 dir = referenceForward * moveInput.y + referenceRight * moveInput.x;
-                if (dir.sqrMagnitude > 0.0001f)
-                {
-                    lockedWorldDirection = dir.normalized;
-                    hasDirection = true;
-                    if (!targeting)
-                        transform.forward = lockedWorldDirection;
-                }
-            //}
+            Vector3 dir = referenceForward * moveInput.y + referenceRight * moveInput.x;
+            if (dir.sqrMagnitude > 0.0001f)
+            {
+                lockedWorldDirection = dir.normalized;
+                hasDirection = true;
+                if (!targeting)
+                    transform.forward = lockedWorldDirection;
+            }
         }
         else
         {
@@ -191,7 +195,7 @@ public class PlayerMovement : MonoBehaviour
         lastRawInput = moveInput;
 
         Vector3 horizontalVelocity = Vector3.zero;
-        if (!airShooting && hasDirection && inputActive)
+        if (!blockMovement && hasDirection && inputActive)
         {
             float magnitude = Mathf.Clamp01(moveInput.magnitude);
             float currentSpeed = targeting ? speed * targetSpeedMultiplier : speed;
@@ -239,6 +243,12 @@ public class PlayerMovement : MonoBehaviour
             if (pendingSideDistance <= 0f) pendingSideDistance = 0f;
         }
 
+        Vector3 impulseStep = Vector3.zero;
+        if (Time.time < attackImpulseEndTime)
+            impulseStep = attackImpulseVelocity * Time.deltaTime;
+        else
+            attackImpulseVelocity = Vector3.zero;
+
         if (cc.isGrounded && verticalVelocity.y < 0f)
             verticalVelocity.y = -2f;
         else
@@ -246,6 +256,7 @@ public class PlayerMovement : MonoBehaviour
 
         Vector3 displacement = new Vector3(horizontalVelocity.x, verticalVelocity.y, horizontalVelocity.z) * Time.deltaTime;
         displacement += jumpStep;
+        displacement += impulseStep;
 
         cc.Move(displacement);
     }

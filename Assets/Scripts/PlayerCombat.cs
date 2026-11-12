@@ -3,6 +3,17 @@ using UnityEngine.InputSystem;
 
 public class PlayerCombat : MonoBehaviour
 {
+    [SerializeField] GameObject AttackHitbox;
+    public enum AttackState
+    {
+        None,
+        NormalCombo,
+        Stab,
+        Uppercut,
+        Fire,
+        DiveAttack
+    }
+
     [Header("Referencias")]
     [SerializeField] private PlayerMovement movement;
     public Transform shootPoint;
@@ -15,16 +26,49 @@ public class PlayerCombat : MonoBehaviour
     public Transform CurrentTarget { get; private set; }
 
     [Header("Ataques")]
-    [SerializeField] private float normalAttackDuration = 0.35f;   
-    [SerializeField] private float comboWindow = 0.6f;             
+    [SerializeField] private float normalAttackDuration = 0.35f;
+    [SerializeField] private float comboWindow = 0.6f;
     [SerializeField] private float stabCooldown = 0.3f;
+    [SerializeField] private float stabDuration = 0.25f;
     [SerializeField] private float uppercutCooldown = 0.8f;
-
-    private int comboIndex = 0;            
-    private float comboExpireTime = 0f;    
-    private float nextNormalTime = 0f;     
+    [SerializeField] private float uppercutDuration = 0.4f;
+    [SerializeField] private float diveDuration = 0.35f;
+    [SerializeField] private float diveCooldown = 0.5f;
+    private int comboIndex = 0;
+    private float comboWindowEndTime = 0f;
     private float nextStabTime = 0f;
     private float nextUppercutTime = 0f;
+    private float nextDiveTime = 0f;
+
+    [Header("Impulso de ataque")]
+    [SerializeField] private float comboImpulseSpeed = 6f;
+    [SerializeField] private float comboImpulseDuration = 0.15f;
+    [SerializeField] private float stabImpulseSpeed = 8f;
+    [SerializeField] private float stabImpulseDuration = 0.12f;
+    [SerializeField] private float uppercutImpulseSpeed = 5f;
+    [SerializeField] private float uppercutImpulseDuration = 0.2f;
+
+    [Header("Hitbox")]
+    [SerializeField] private float comboHitboxDuration = 0.2f;
+    [SerializeField] private float stabHitboxDuration = 0.15f;
+    [SerializeField] private float uppercutHitboxDuration = 0.25f;
+    [SerializeField] private float diveHitboxDuration = 0.3f;
+
+    private float hitboxEndTime = 0f;
+    private bool hitboxActive = false;
+
+    [Header("Estado de ataque")]
+    public AttackState CurrentAttack { get; private set; } = AttackState.None;
+    public bool IsAttacking => CurrentAttack != AttackState.None;
+
+    private float attackEndTime = 0f;
+    private float attackDuration = 0f;
+    private bool attackInAir = false;
+
+    public bool IsAttackingInAir => IsAttacking && attackInAir;
+    public float AttackNormalizedTime => attackDuration > 0f
+        ? Mathf.Clamp01(1f - (attackEndTime - Time.time) / attackDuration)
+        : 0f;
 
     [Header("Disparo")]
     [SerializeField] private float fireRate = 0.2f;
@@ -33,16 +77,14 @@ public class PlayerCombat : MonoBehaviour
     private bool fireHeld = false;
     private bool firePressedThisFrame = false;
 
-    [Header("Disparo aéreo")]
+    [Header("Disparo aereo")]
     [SerializeField] private float airShotLift1 = 4f;
     [SerializeField] private float airShotLift2 = 1.2f;
     private float airShootTimer = 0f;
-    private bool isAirShooting = false;
 
-    public bool IsAirShooting => isAirShooting;
-    public float AirShootTimer => airShootTimer;
+    public bool IsAirShooting => CurrentAttack == AttackState.Fire && attackInAir;
 
-    [Header("Vibración")]
+    [Header("Vibracion")]
     [SerializeField] private float rumbleLow = 0.3f;
     [SerializeField] private float rumbleHigh = 0.5f;
     [SerializeField] private float rumbleDuration = 0.08f;
@@ -63,18 +105,12 @@ public class PlayerCombat : MonoBehaviour
         if (IsTargeting)
             FaceTarget();
 
-        if (isAirShooting)
-        {
-            if (movement == null || movement.IsGrounded)
-            {
-                isAirShooting = false;
-                airShootTimer = 0f;
-            }
-            else
-            {
-                airShootTimer += Time.deltaTime;
-            }
-        }
+        UpdateAttackState();
+
+        if (movement != null && movement.IsGrounded)
+            airShootTimer = 0f;
+        else if (CurrentAttack == AttackState.Fire && attackInAir)
+            airShootTimer += Time.deltaTime;
 
         if (automaticFire)
         {
@@ -84,11 +120,49 @@ public class PlayerCombat : MonoBehaviour
         {
             if (firePressedThisFrame) TryFire(true);
         }
-
+        if (hitboxActive && Time.time >= hitboxEndTime)
+            DisableHitbox();
         firePressedThisFrame = false;
     }
 
-    // --- Targeting ---
+    private void UpdateAttackState()
+    {
+        if (!IsAttacking) return;
+        if (Time.time < attackEndTime) return;
+
+        if (CurrentAttack == AttackState.NormalCombo
+            && comboIndex < 3
+            && Time.time <= comboWindowEndTime)
+        {
+            return;
+        }
+
+        EndAttack();
+    }
+
+    private void BeginAttack(AttackState state, float duration, bool inAir)
+    {
+        CurrentAttack = state;
+        attackDuration = duration;
+        attackEndTime = Time.time + duration;
+        attackInAir = inAir;
+    }
+
+    private void EndAttack()
+    {
+        CurrentAttack = AttackState.None;
+        attackDuration = 0f;
+        attackEndTime = 0f;
+        attackInAir = false;
+        comboIndex = 0;
+        comboWindowEndTime = 0f;
+        DisableHitbox();
+    }
+
+    public void CancelAttack()
+    {
+        if (IsAttacking) EndAttack();
+    }
 
     public void OnTarget(InputAction.CallbackContext context)
     {
@@ -127,11 +201,17 @@ public class PlayerCombat : MonoBehaviour
             transform.rotation = Quaternion.LookRotation(dir);
     }
 
-    // --- Ataques ---
-
     public void OnAttack(InputAction.CallbackContext context)
     {
         if (!context.performed) return;
+
+        bool inAir = movement != null && !movement.IsGrounded;
+
+        if (inAir)
+        {
+            TryDiveAttack();
+            return;
+        }
 
         if (IsTargeting && CurrentTarget != null)
         {
@@ -163,51 +243,109 @@ public class PlayerCombat : MonoBehaviour
 
     private void TryNormalAttack()
     {
-        if (Time.time < nextNormalTime) return;
+        bool canStartNew = !IsAttacking;
+        bool canChain = CurrentAttack == AttackState.NormalCombo
+                        && comboIndex > 0 && comboIndex < 3
+                        && Time.time >= attackEndTime
+                        && Time.time <= comboWindowEndTime;
 
-        bool canChain = comboIndex > 0 && comboIndex < 3 && Time.time <= comboExpireTime;
+        if (!canStartNew && !canChain) return;
+
+        bool inAir = movement != null && !movement.IsGrounded;
 
         if (canChain)
             comboIndex++;
         else
             comboIndex = 1;
 
-        nextNormalTime = Time.time + normalAttackDuration;
-        comboExpireTime = nextNormalTime + comboWindow;
+        BeginAttack(AttackState.NormalCombo, normalAttackDuration, inAir);
+        comboWindowEndTime = attackEndTime + comboWindow;
 
         NormalAttack(comboIndex);
     }
 
     private void TryStab()
     {
+        if (IsAttacking) return;
         if (Time.time < nextStabTime) return;
-        nextStabTime = Time.time + stabCooldown;
+
+        bool inAir = movement != null && !movement.IsGrounded;
+        nextStabTime = Time.time + stabCooldown + stabDuration;
+        BeginAttack(AttackState.Stab, stabDuration, inAir);
         Stab();
     }
 
     private void TryUppercut()
     {
+        if (IsAttacking) return;
         if (Time.time < nextUppercutTime) return;
-        nextUppercutTime = Time.time + uppercutCooldown;
+
+        bool inAir = movement != null && !movement.IsGrounded;
+        nextUppercutTime = Time.time + uppercutCooldown + uppercutDuration;
+        BeginAttack(AttackState.Uppercut, uppercutDuration, inAir);
         Uppercut();
+    }
+
+    private void TryDiveAttack()
+    {
+        if (IsAttacking) return;
+        if (Time.time < nextDiveTime) return;
+
+        nextDiveTime = Time.time + diveCooldown + diveDuration;
+        BeginAttack(AttackState.DiveAttack, diveDuration, true);
+        DiveAttack();
     }
 
     private void NormalAttack(int index)
     {
+        if (!attackInAir && movement != null)
+            movement.ApplyAttackImpulse(comboImpulseSpeed, comboImpulseDuration);
+        EnableHitbox(comboHitboxDuration);
+
         Debug.Log($"[Attack] Normal combo #{index}");
     }
 
     private void Stab()
     {
+        if (!attackInAir && movement != null)
+            movement.ApplyAttackImpulse(stabImpulseSpeed, stabImpulseDuration);
+        EnableHitbox(stabHitboxDuration);
+
         Debug.Log("[Attack] Stab");
     }
 
     private void Uppercut()
     {
+        if (!attackInAir && movement != null)
+            movement.ApplyAttackImpulse(uppercutImpulseSpeed, uppercutImpulseDuration);
+        EnableHitbox(uppercutHitboxDuration);
+
         Debug.Log("[Attack] Uppercut");
     }
+    private void DiveAttack()
+    {
+        if (movement != null)
+            movement.ApplyAirShotLift(-8f);
+        EnableHitbox(diveHitboxDuration);
 
-    // --- Disparo ---
+        Debug.Log("[Attack] Dive");
+    }
+
+    private void EnableHitbox(float duration)
+    {
+        if (AttackHitbox == null) return;
+        AttackHitbox.SetActive(true);
+        hitboxActive = true;
+        hitboxEndTime = Time.time + duration;
+    }
+
+    private void DisableHitbox()
+    {
+        if (AttackHitbox == null) return;
+        AttackHitbox.SetActive(false);
+        hitboxActive = false;
+        hitboxEndTime = 0f;
+    }
 
     public void OnFire(InputAction.CallbackContext context)
     {
@@ -224,33 +362,30 @@ public class PlayerCombat : MonoBehaviour
 
     private void TryFire(bool ignoreCooldown)
     {
+        if (IsAttacking && CurrentAttack != AttackState.Fire) return;
         if (!ignoreCooldown && Time.time < nextFireTime) return;
-
-        nextFireTime = Time.time + fireRate;
 
         bool inAir = movement != null && !movement.IsGrounded;
 
+        if (CurrentAttack != AttackState.Fire)
+            BeginAttack(AttackState.Fire, fireRate, inAir);
+        else
+        {
+            attackEndTime = Time.time + fireRate;
+            attackDuration = fireRate;
+            attackInAir = inAir;
+        }
+
+        nextFireTime = Time.time + fireRate;
+
         if (inAir)
         {
-            if (!isAirShooting)
-            {
-                isAirShooting = true;
-                airShootTimer = 0f;
-            }
-
             float lift = 0f;
-            if (airShootTimer < 1f)
-                lift = airShotLift1;
-            else if (airShootTimer < 2f)
-                lift = airShotLift2;
+            if (airShootTimer < 1f) lift = airShotLift1;
+            else if (airShootTimer < 2f) lift = airShotLift2;
 
             if (lift > 0f && movement != null)
                 movement.ApplyAirShotLift(lift);
-        }
-        else
-        {
-            isAirShooting = false;
-            airShootTimer = 0f;
         }
 
         Rumble();
@@ -276,6 +411,8 @@ public class PlayerCombat : MonoBehaviour
         ShowShotLine(origin, endPoint);
     }
 
+
+
     private void ShowShotLine(Vector3 start, Vector3 end)
     {
         if (shotLine == null) return;
@@ -292,8 +429,6 @@ public class PlayerCombat : MonoBehaviour
         yield return new WaitForSeconds(shotLineDuration);
         if (shotLine != null) shotLine.enabled = false;
     }
-
-    // --- Vibración ---
 
     private void Rumble()
     {
