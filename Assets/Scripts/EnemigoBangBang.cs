@@ -13,15 +13,22 @@ public class EnemigoBangBang : MonoBehaviour
     
     public int damage = 1;
     
+    private EnemigoA estadoPrincipal;
+    
     void Start()
     {
         playerPosition = GameObject.FindGameObjectWithTag("Player").transform;
+        estadoPrincipal = GetComponent<EnemigoA>();
+        
     }
 
     // Update is called once per frame
     void Update()
     {
-        
+        if (estadoPrincipal != null && estadoPrincipal.currentState == EnemigoA.EnemyState.Shoot)
+        {
+            TryShootPlayer();
+        }
     }
 
 
@@ -41,6 +48,7 @@ public class EnemigoBangBang : MonoBehaviour
                     if (Time.time >= nextFireTime)
                     {
                         Shootplayer(direction);
+                        nextFireTime = Time.time + fireRate;
                     }
                 }
             }
