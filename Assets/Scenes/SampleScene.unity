@@ -1078,7 +1078,7 @@ GameObject:
   - component: {fileID: 377594876}
   - component: {fileID: 377594878}
   - component: {fileID: 377594877}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: shot (4)
   m_TagString: Untagged
   m_Icon: {fileID: 4422084297763085224, guid: 0000000000000000d000000000000000, type: 0}
@@ -1676,7 +1676,7 @@ GameObject:
   - component: {fileID: 795044957}
   - component: {fileID: 795044959}
   - component: {fileID: 795044958}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: shot (2)
   m_TagString: Untagged
   m_Icon: {fileID: 4422084297763085224, guid: 0000000000000000d000000000000000, type: 0}
@@ -2159,7 +2159,7 @@ GameObject:
   - component: {fileID: 1047396125}
   - component: {fileID: 1047396127}
   - component: {fileID: 1047396126}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: shot
   m_TagString: Untagged
   m_Icon: {fileID: 4422084297763085224, guid: 0000000000000000d000000000000000, type: 0}
@@ -2632,6 +2632,10 @@ PrefabInstance:
       propertyPath: automaticFire
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: 893738489861018125, guid: 3fd89ffc65d8ef042821913f0ef7964b, type: 3}
+      propertyPath: fireHitMask.m_Bits
+      value: 63
+      objectReference: {fileID: 0}
     - target: {fileID: 970624786061329509, guid: 3fd89ffc65d8ef042821913f0ef7964b, type: 3}
       propertyPath: m_Name
       value: Player
@@ -2743,7 +2747,7 @@ GameObject:
   - component: {fileID: 1455164223}
   - component: {fileID: 1455164225}
   - component: {fileID: 1455164224}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: shot (3)
   m_TagString: Untagged
   m_Icon: {fileID: 4422084297763085224, guid: 0000000000000000d000000000000000, type: 0}
@@ -3147,7 +3151,7 @@ GameObject:
   - component: {fileID: 1656043030}
   - component: {fileID: 1656043032}
   - component: {fileID: 1656043031}
-  m_Layer: 0
+  m_Layer: 6
   m_Name: shot (1)
   m_TagString: Untagged
   m_Icon: {fileID: 4422084297763085224, guid: 0000000000000000d000000000000000, type: 0}
