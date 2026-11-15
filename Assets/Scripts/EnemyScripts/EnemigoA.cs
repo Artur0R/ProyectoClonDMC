@@ -53,7 +53,7 @@ public class EnemigoA : MonoBehaviour
     public float knockBackDuration = 0.2f;
     private float knockBackCooldown = 0.1f;
     float lastKnockBackTime = 0f;
-    private float timepoEnAire = 0f;
+    private float tiempoEnAire = 0f;
 
     private bool isKnockedBack = false;
     private float knockBackTimer = 0f;
@@ -137,8 +137,8 @@ public class EnemigoA : MonoBehaviour
 
                 break;
             case EnemyState.Airborne:
-                timepoEnAire -= Time.deltaTime;
-                if (timepoEnAire <= 0f)
+                tiempoEnAire -= Time.deltaTime;
+                if (tiempoEnAire <= 0f)
                 {
                     
                 }
@@ -211,6 +211,23 @@ public class EnemigoA : MonoBehaviour
         }
     }
 
+    public void RecibirGolpeEspada()
+    {
+        if (currentState == EnemyState.Shoot)
+        {
+            currentState = EnemyState.Transition;
+        }
+
+        if (currentState == EnemyState.Airborne)
+        {
+            tiempoEnAire = 1f;
+        }
+        else
+        {
+            ApplyKnockBack(GameObject.FindGameObjectWithTag("Player").transform.position);
+        }
+    }
+
     public void ElevarEnAire()
     {
         if (agent != null && agent.enabled)
@@ -219,9 +236,23 @@ public class EnemigoA : MonoBehaviour
         }
 
         currentState = EnemyState.Airborne;
-        timepoEnAire = 1f;
+        tiempoEnAire = 1f;
 
         transform.position += Vector3.up * 3f;
+    }
+
+    public void BajarAlSuelo()
+    {
+        tiempoEnAire = 0f;
+        currentState = EnemyState.Transition;
+        if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 5f, NavMesh.AllAreas))
+        {
+            transform.position = hit.position;
+            if(agent != null)
+            {
+                agent.enabled = true;
+            }
+        }
     }
 
     void HandleInvincibility()
@@ -307,7 +338,7 @@ public class EnemigoA : MonoBehaviour
 
     private void SpawnOrbOnBreak()
     {
-        if (orb != null) return;
+        if (orb == null) return;
         {
             for (int i = 0; i < orbOnBreakCount; i++)
             {

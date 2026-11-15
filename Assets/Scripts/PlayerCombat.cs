@@ -406,7 +406,18 @@ public class PlayerCombat : MonoBehaviour
         Vector3 endPoint = origin + dir * 100f;
 
         if (Physics.Raycast(origin, dir, out RaycastHit hit, 100f))
+        {
             endPoint = hit.point;
+
+            if (hit.transform.CompareTag("Enemy"))
+            {
+                EnemigoA enemigo = hit.transform.GetComponent<EnemigoA>();
+                if (enemigo != null)
+                {
+                    enemigo.TakeDamage(1);
+                }
+            }
+        }
 
         ShowShotLine(origin, endPoint);
     }
