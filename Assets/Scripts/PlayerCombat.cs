@@ -16,8 +16,13 @@ public class PlayerCombat : MonoBehaviour
 
     [Header("Referencias")]
     [SerializeField] private PlayerMovement movement;
+    [SerializeField] private AttackHitbox attackHitboxComponent;
     public Transform shootPoint;
     private Camera mainCamera;
+
+
+    [Header("Stats")]
+    [SerializeField] private PlayerStats playerStats;
 
     [Header("Targeting")]
     [SerializeField] private float targetRadius = 10f;
@@ -71,6 +76,7 @@ public class PlayerCombat : MonoBehaviour
         : 0f;
 
     [Header("Disparo")]
+    [SerializeField] private LayerMask fireHitMask = ~0;
     [SerializeField] private float fireRate = 0.2f;
     [SerializeField] private bool automaticFire = false;
     private float nextFireTime = 0f;
@@ -98,6 +104,7 @@ public class PlayerCombat : MonoBehaviour
     {
         mainCamera = Camera.main;
         if (movement == null) movement = GetComponent<PlayerMovement>();
+        if (playerStats == null) playerStats = GetComponent<PlayerStats>();
     }
 
     private void Update()
@@ -300,40 +307,45 @@ public class PlayerCombat : MonoBehaviour
     {
         if (!attackInAir && movement != null)
             movement.ApplyAttackImpulse(comboImpulseSpeed, comboImpulseDuration);
-        EnableHitbox(comboHitboxDuration);
 
-        Debug.Log($"[Attack] Normal combo #{index}");
+        int dmg = playerStats != null
+            ? playerStats.GetAttackDamage(AttackState.NormalCombo, index)
+            : 1;
+        EnableHitbox(comboHitboxDuration, dmg);
     }
 
     private void Stab()
     {
         if (!attackInAir && movement != null)
             movement.ApplyAttackImpulse(stabImpulseSpeed, stabImpulseDuration);
-        EnableHitbox(stabHitboxDuration);
 
-        Debug.Log("[Attack] Stab");
+        int dmg = playerStats != null ? playerStats.GetAttackDamage(AttackState.Stab) : 1;
+        EnableHitbox(stabHitboxDuration, dmg);
     }
 
     private void Uppercut()
     {
         if (!attackInAir && movement != null)
             movement.ApplyAttackImpulse(uppercutImpulseSpeed, uppercutImpulseDuration);
-        EnableHitbox(uppercutHitboxDuration);
 
-        Debug.Log("[Attack] Uppercut");
+        int dmg = playerStats != null ? playerStats.GetAttackDamage(AttackState.Uppercut) : 1;
+        EnableHitbox(uppercutHitboxDuration, dmg);
     }
+
     private void DiveAttack()
     {
         if (movement != null)
             movement.ApplyAirShotLift(-8f);
-        EnableHitbox(diveHitboxDuration);
 
-        Debug.Log("[Attack] Dive");
+        int dmg = playerStats != null ? playerStats.GetAttackDamage(AttackState.DiveAttack) : 1;
+        EnableHitbox(diveHitboxDuration, dmg);
     }
 
-    private void EnableHitbox(float duration)
+    private void EnableHitbox(float duration, int damage)
     {
         if (AttackHitbox == null) return;
+        if (attackHitboxComponent != null)
+            attackHitboxComponent.SetDamage(damage);
         AttackHitbox.SetActive(true);
         hitboxActive = true;
         hitboxEndTime = Time.time + duration;
@@ -405,7 +417,7 @@ public class PlayerCombat : MonoBehaviour
 
         Vector3 endPoint = origin + dir * 100f;
 
-        if (Physics.Raycast(origin, dir, out RaycastHit hit, 100f))
+        if (Physics.Raycast(origin, dir, out RaycastHit hit, 100f, fireHitMask, QueryTriggerInteraction.Collide))
         {
             endPoint = hit.point;
 
@@ -414,7 +426,7 @@ public class PlayerCombat : MonoBehaviour
                 EnemigoA enemigo = hit.transform.GetComponent<EnemigoA>();
                 if (enemigo != null)
                 {
-                    enemigo.TakeDamage(1);
+                    enemigo.TakeDamage(playerStats != null ? playerStats.GetFireDamage() : 1);
                 }
             }
         }

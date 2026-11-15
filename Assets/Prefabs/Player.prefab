@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 2766965650007163432}
   - component: {fileID: 9221783208653375336}
   - component: {fileID: 893738489861018125}
+  - component: {fileID: 3183611691853799805}
   m_Layer: 0
   m_Name: Player
   m_TagString: Player
@@ -324,7 +325,9 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::PlayerCombat
   AttackHitbox: {fileID: 2621357219694650954}
   movement: {fileID: 0}
+  attackHitboxComponent: {fileID: 0}
   shootPoint: {fileID: 0}
+  playerStats: {fileID: 0}
   targetRadius: 7
   enemyTag: Enemy
   normalAttackDuration: 0.35
@@ -345,8 +348,11 @@ MonoBehaviour:
   stabHitboxDuration: 0.15
   uppercutHitboxDuration: 0.25
   diveHitboxDuration: 0.3
+  fireHitMask:
+    serializedVersion: 2
+    m_Bits: 63
   fireRate: 0.2
-  automaticFire: 0
+  automaticFire: 1
   airShotLift1: 1
   airShotLift2: 0.1
   rumbleLow: 0.3
@@ -354,6 +360,22 @@ MonoBehaviour:
   rumbleDuration: 0.08
   shotLine: {fileID: 2175952959448961842}
   shotLineDuration: 0.1
+--- !u!114 &3183611691853799805
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 970624786061329509}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fbe4f9e5427ae3f40ab716ec8b3e4f9a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerStats
+  data: {fileID: 11400000, guid: 01cc242068e18f446bf79d35b9859c91, type: 2}
+  currentHealth: 0
+  currentCoins: 0
+  healthUpgradeLevel: 0
 --- !u!1 &1687952108859736840
 GameObject:
   m_ObjectHideFlags: 0
