@@ -11,8 +11,6 @@ public class UI_Gameplay : MonoBehaviour
     [Header("Vida")]
     [SerializeField] private Transform healthBarContainer;
     [SerializeField] private Image healthSegmentPrefab;
-    [SerializeField] private Color healthFullColor = Color.green;
-    [SerializeField] private Color healthEmptyColor = new Color(0.2f, 0.2f, 0.2f, 1f);
 
     [Header("Orbes")]
     [SerializeField] private TMP_Text orbsText;
@@ -76,9 +74,7 @@ public class UI_Gameplay : MonoBehaviour
             int healthInSegment = Mathf.Clamp(current - segmentStart, 0, healthPerSegment);
             float fill = (float)healthInSegment / healthPerSegment;
 
-            Image seg = healthSegments[i];
-            seg.fillAmount = fill;
-            seg.color = Color.Lerp(healthEmptyColor, healthFullColor, fill);
+            healthSegments[i].fillAmount = fill;
         }
     }
 
