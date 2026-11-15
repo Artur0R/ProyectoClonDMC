@@ -15,6 +15,8 @@ public class PlayerStatsData : ScriptableObject
     public int HealthUpgradeAmount => healthUpgradeAmount;
     public int MaxHealthUpgrades => maxHealthUpgrades;
     public int StartingOrbs => startingOrbs;
+    public int HealthPerSegment => healthUpgradeAmount;
+
 
     public int MaxHealthAtUpgradeLevel(int upgradeCount)
     {

@@ -20,6 +20,7 @@ public class PlayerStats : MonoBehaviour
     public bool IsMaxHealthUpgradeReached => data != null
         && healthUpgradeLevel >= data.MaxHealthUpgrades;
     public bool IsDead => currentHealth <= 0;
+    public int HealthPerSegment => data != null ? data.HealthPerSegment : 20;
 
     public event Action<int, int> OnHealthChanged;
     public event Action<int> OnCoinsChanged;      
