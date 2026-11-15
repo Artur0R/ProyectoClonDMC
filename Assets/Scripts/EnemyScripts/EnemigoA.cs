@@ -202,10 +202,7 @@ public class EnemigoA : MonoBehaviour
                 agent.enabled = false;
             }
 
-            if (Random.Range(1, 100) <= 40)
-            {
-                
-            }
+            SpawnOrbOnBreak();
             
             Destroy(gameObject);
         }

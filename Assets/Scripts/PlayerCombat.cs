@@ -345,7 +345,14 @@ public class PlayerCombat : MonoBehaviour
     {
         if (AttackHitbox == null) return;
         if (attackHitboxComponent != null)
+        {
             attackHitboxComponent.SetDamage(damage);
+
+            attackHitboxComponent.esUpperCut = (CurrentAttack == AttackState.Uppercut);
+            attackHitboxComponent.esDiveAttack = (CurrentAttack == AttackState.DiveAttack);
+
+        }
+
         AttackHitbox.SetActive(true);
         hitboxActive = true;
         hitboxEndTime = Time.time + duration;

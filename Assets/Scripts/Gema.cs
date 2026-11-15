@@ -11,23 +11,38 @@ public class Gema : MonoBehaviour
 
     public TipoGema tipoDeGema;
     public int valor = 1;
-    void Start()
-    {
-        
-    }
 
-    // Update is called once per frame
     void Update()
     {
         transform.Rotate(Vector3.up * 100f * Time.deltaTime);
     }
 
-    private void OnTriggetEnter(Collider other)
+    private void OnTriggerEnter(Collider other)
     {
-        //FALTA PLAYERSTATS
-        Debug.Log("Gema obtenida");
-        Destroy(gameObject);
+        // 1. Verifica si lo que tocó la gema es el jugador
+        if (other.CompareTag("Player"))
+        {
+            PlayerStats stats = other.GetComponent<PlayerStats>();
+            
+            if (stats != null)
+            {
+                // 2. Suma el puntaje o efecto dependiendo del color
+                switch (tipoDeGema)
+                {
+                    case TipoGema.Roja:
+                        stats.Heal(valor); // Cura vida
+                        break;
+                    case TipoGema.Verde:
+                        stats.AddCoins(valor); // Suma puntaje/monedas/orbes
+                        break;
+                    case TipoGema.Azul:
+                        stats.TryUpgradeMaxHealth(); // Aumenta vida máxima
+                        break;
+                }
 
+                // 3. Se destruye inmediatamente para desaparecer de la escena
+                Destroy(gameObject);
+            }
+        }
     }
-    
 }

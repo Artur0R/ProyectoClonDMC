@@ -6,6 +6,8 @@ public class AttackHitbox : MonoBehaviour
     [SerializeField] private string enemyTag = "Enemy";
 
     private int damage = 1;
+    public bool esUpperCut = false;
+    public bool esDiveAttack = false;
     private readonly HashSet<Collider> hitThisSwing = new();
 
     public void SetDamage(int value)
@@ -28,6 +30,24 @@ public class AttackHitbox : MonoBehaviour
 
         EnemigoA enemigo = other.GetComponent<EnemigoA>();
         if (enemigo != null)
-            enemigo.TakeDamage(damage);
+            
+        {
+         enemigo.TakeDamage(damage);
+
+         if (esUpperCut)
+         {
+             enemigo.ElevarEnAire();
+         }
+         else if (esDiveAttack)
+         {
+             enemigo.BajarAlSuelo();
+             enemigo.RecibirGolpeEspada();
+         }
+         else
+         {
+             enemigo.RecibirGolpeEspada();
+         }
+        }
+            
     }
 }
