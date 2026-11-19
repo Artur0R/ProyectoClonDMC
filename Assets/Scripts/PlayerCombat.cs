@@ -35,6 +35,7 @@ public class PlayerCombat : MonoBehaviour
     [SerializeField] private float comboWindow = 0.6f;
     [SerializeField] private float stabCooldown = 0.3f;
     [SerializeField] private float stabDuration = 0.25f;
+    [SerializeField] private float stabNoTargetImpulseMultiplier = 1.5f;
     [SerializeField] private float uppercutCooldown = 0.8f;
     [SerializeField] private float uppercutDuration = 0.4f;
     [SerializeField] private float diveDuration = 0.35f;
@@ -50,8 +51,8 @@ public class PlayerCombat : MonoBehaviour
     [SerializeField] private float comboImpulseDuration = 0.15f;
     [SerializeField] private float stabImpulseSpeed = 8f;
     [SerializeField] private float stabImpulseDuration = 0.12f;
-    [SerializeField] private float uppercutImpulseSpeed = 5f;
-    [SerializeField] private float uppercutImpulseDuration = 0.2f;
+    [SerializeField] private float uppercutLift = 6f;
+    [SerializeField] private float uppercutHangTime = 0.35f;
 
     [Header("Hitbox")]
     [SerializeField] private float comboHitboxDuration = 0.2f;
@@ -127,7 +128,7 @@ public class PlayerCombat : MonoBehaviour
         {
             if (firePressedThisFrame) TryFire(true);
         }
-        if (hitboxActive && Time.time >= hitboxEndTime)
+        if (hitboxActive && Time.time >= hitboxEndTime && CurrentAttack != AttackState.DiveAttack)
             DisableHitbox();
         firePressedThisFrame = false;
     }
@@ -135,6 +136,14 @@ public class PlayerCombat : MonoBehaviour
     private void UpdateAttackState()
     {
         if (!IsAttacking) return;
+
+        if (CurrentAttack == AttackState.DiveAttack)
+        {
+            if (movement != null && movement.IsGrounded)
+                EndAttack();
+            return;
+        }
+
         if (Time.time < attackEndTime) return;
 
         if (CurrentAttack == AttackState.NormalCombo
@@ -157,6 +166,9 @@ public class PlayerCombat : MonoBehaviour
 
     private void EndAttack()
     {
+        if (CurrentAttack == AttackState.DiveAttack)
+            nextDiveTime = Time.time + diveCooldown;
+
         CurrentAttack = AttackState.None;
         attackDuration = 0f;
         attackEndTime = 0f;
@@ -220,8 +232,14 @@ public class PlayerCombat : MonoBehaviour
             return;
         }
 
-        if (IsTargeting && CurrentTarget != null)
+        if (IsTargeting)
         {
+            Vector3 forward = transform.forward;
+            forward.y = 0f;
+            forward.Normalize();
+
+            Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
+
             Vector3 camForward = mainCamera.transform.forward;
             Vector3 camRight = mainCamera.transform.right;
             camForward.y = 0f;
@@ -231,12 +249,6 @@ public class PlayerCombat : MonoBehaviour
 
             Vector3 worldInput = camForward * movement.MoveInput.y + camRight * movement.MoveInput.x;
             worldInput.y = 0f;
-
-            Vector3 forward = transform.forward;
-            forward.y = 0f;
-            forward.Normalize();
-
-            Vector3 right = Vector3.Cross(Vector3.up, forward).normalized;
 
             float localY = Vector3.Dot(worldInput, forward);
             float localX = Vector3.Dot(worldInput, right);
@@ -277,9 +289,30 @@ public class PlayerCombat : MonoBehaviour
         if (Time.time < nextStabTime) return;
 
         bool inAir = movement != null && !movement.IsGrounded;
-        nextStabTime = Time.time + stabCooldown + stabDuration;
-        BeginAttack(AttackState.Stab, stabDuration, inAir);
-        Stab();
+
+        float attackDur = stabDuration;
+        float impulseDur = stabImpulseDuration;
+
+        if (!inAir)
+        {
+            if (IsTargeting && CurrentTarget != null)
+            {
+                Vector3 toTarget = CurrentTarget.position - transform.position;
+                toTarget.y = 0f;
+                float distance = toTarget.magnitude;
+                float travelTime = distance / Mathf.Max(0.01f, stabImpulseSpeed);
+                impulseDur = Mathf.Max(travelTime + 0.05f, stabImpulseDuration);
+            }
+            else
+            {
+                impulseDur = stabImpulseDuration * stabNoTargetImpulseMultiplier;
+            }
+            attackDur = Mathf.Max(stabDuration, impulseDur);
+        }
+
+        nextStabTime = Time.time + stabCooldown + attackDur;
+        BeginAttack(AttackState.Stab, attackDur, inAir);
+        Stab(impulseDur);
     }
 
     private void TryUppercut()
@@ -298,8 +331,7 @@ public class PlayerCombat : MonoBehaviour
         if (IsAttacking) return;
         if (Time.time < nextDiveTime) return;
 
-        nextDiveTime = Time.time + diveCooldown + diveDuration;
-        BeginAttack(AttackState.DiveAttack, diveDuration, true);
+        BeginAttack(AttackState.DiveAttack, float.MaxValue, true);
         DiveAttack();
     }
 
@@ -314,19 +346,37 @@ public class PlayerCombat : MonoBehaviour
         EnableHitbox(comboHitboxDuration, dmg);
     }
 
-    private void Stab()
+    private void Stab(float impulseDuration)
     {
+        float hitboxDuration = stabHitboxDuration;
+
         if (!attackInAir && movement != null)
-            movement.ApplyAttackImpulse(stabImpulseSpeed, stabImpulseDuration);
+        {
+            if (IsTargeting && CurrentTarget != null)
+            {
+                Vector3 toTarget = CurrentTarget.position - transform.position;
+                toTarget.y = 0f;
+                movement.ApplyAttackImpulse(toTarget.normalized, stabImpulseSpeed, impulseDuration);
+            }
+            else
+            {
+                float speed = stabImpulseSpeed * stabNoTargetImpulseMultiplier;
+                movement.ApplyAttackImpulse(speed, impulseDuration);
+            }
+
+            hitboxDuration = impulseDuration;
+        }
 
         int dmg = playerStats != null ? playerStats.GetAttackDamage(AttackState.Stab) : 1;
-        EnableHitbox(stabHitboxDuration, dmg);
+        EnableHitbox(hitboxDuration, dmg);
     }
 
     private void Uppercut()
     {
-        if (!attackInAir && movement != null)
-            movement.ApplyAttackImpulse(uppercutImpulseSpeed, uppercutImpulseDuration);
+        if (movement != null)
+        {
+            movement.ApplyUppercutLift(uppercutLift, uppercutHangTime);
+        }
 
         int dmg = playerStats != null ? playerStats.GetAttackDamage(AttackState.Uppercut) : 1;
         EnableHitbox(uppercutHitboxDuration, dmg);
@@ -338,7 +388,7 @@ public class PlayerCombat : MonoBehaviour
             movement.ApplyAirShotLift(-8f);
 
         int dmg = playerStats != null ? playerStats.GetAttackDamage(AttackState.DiveAttack) : 1;
-        EnableHitbox(diveHitboxDuration, dmg);
+        EnableHitbox(float.MaxValue, dmg);
     }
 
     private void EnableHitbox(float duration, int damage)
@@ -347,15 +397,13 @@ public class PlayerCombat : MonoBehaviour
         if (attackHitboxComponent != null)
         {
             attackHitboxComponent.SetDamage(damage);
-
             attackHitboxComponent.esUpperCut = (CurrentAttack == AttackState.Uppercut);
             attackHitboxComponent.esDiveAttack = (CurrentAttack == AttackState.DiveAttack);
-
         }
 
         AttackHitbox.SetActive(true);
         hitboxActive = true;
-        hitboxEndTime = Time.time + duration;
+        hitboxEndTime = attackEndTime;
     }
 
     private void DisableHitbox()
