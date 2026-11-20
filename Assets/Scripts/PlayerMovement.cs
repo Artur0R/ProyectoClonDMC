@@ -39,7 +39,10 @@ public class PlayerMovement : MonoBehaviour
     [Header("Impulso de ataque")]
     private Vector3 attackImpulseVelocity = Vector3.zero;
     private float attackImpulseEndTime = 0f;
+    [SerializeField] private float hangTimeGravityMultiplier = 0.3f;
+    private float hangTimeEndTime = 0f;
 
+    public bool IsHanging => Time.time < hangTimeEndTime; 
     public Vector2 MoveInput => moveInput;
     public Vector3 LockedDirection => lockedWorldDirection;
     public bool HasDirection => hasDirection;
@@ -49,6 +52,8 @@ public class PlayerMovement : MonoBehaviour
         ? speed * Mathf.Clamp01(moveInput.magnitude)
         : 0f;
     public bool CanMove => combat == null || !combat.IsAttacking;
+
+
 
     private void Start()
     {
@@ -145,13 +150,24 @@ public class PlayerMovement : MonoBehaviour
 
     public void ApplyAttackImpulse(float speed, float duration)
     {
-        Vector3 forward = transform.forward;
-        forward.y = 0f;
-        if (forward.sqrMagnitude < 0.0001f) return;
-        forward.Normalize();
+        ApplyAttackImpulse(transform.forward, speed, duration);
+    }
 
-        attackImpulseVelocity = forward * speed;
+    public void ApplyAttackImpulse(Vector3 direction, float speed, float duration)
+    {
+        direction.y = 0f;
+        if (direction.sqrMagnitude < 0.0001f) return;
+        direction.Normalize();
+
+        attackImpulseVelocity = direction * speed;
         attackImpulseEndTime = Time.time + duration;
+    }
+    public void ApplyUppercutLift(float lift, float hangDuration)
+    {
+        verticalVelocity.y = lift;
+
+        if (hangDuration > 0f)
+            hangTimeEndTime = Time.time + hangDuration;
     }
 
     private void HandleMovement()
@@ -243,6 +259,18 @@ public class PlayerMovement : MonoBehaviour
             if (pendingSideDistance <= 0f) pendingSideDistance = 0f;
         }
 
+        if (attackImpulseVelocity.sqrMagnitude > 0.0001f
+    && combat != null && combat.IsTargeting && combat.CurrentTarget != null)
+        {
+            Vector3 toTarget = combat.CurrentTarget.position - transform.position;
+            toTarget.y = 0f;
+            if (toTarget.magnitude < 0.5f)
+            {
+                attackImpulseVelocity = Vector3.zero;
+                attackImpulseEndTime = 0f;
+            }
+        }
+
         Vector3 impulseStep = Vector3.zero;
         if (Time.time < attackImpulseEndTime)
             impulseStep = attackImpulseVelocity * Time.deltaTime;
@@ -252,7 +280,12 @@ public class PlayerMovement : MonoBehaviour
         if (cc.isGrounded && verticalVelocity.y < 0f)
             verticalVelocity.y = -2f;
         else
-            verticalVelocity.y += gravity * Time.deltaTime;
+        {
+            float g = IsHanging ? gravity * hangTimeGravityMultiplier : gravity;
+            verticalVelocity.y += g * Time.deltaTime;
+        }
+        if (cc.isGrounded && hangTimeEndTime > 0f)
+            hangTimeEndTime = 0f;
 
         Vector3 displacement = new Vector3(horizontalVelocity.x, verticalVelocity.y, horizontalVelocity.z) * Time.deltaTime;
         displacement += jumpStep;
