@@ -1,3 +1,4 @@
+using System.Collections;
 using UnityEngine;
 using UnityEngine.AI;
 
@@ -17,19 +18,20 @@ public class EnemigoA : MonoBehaviour
         Disparo
     }
 
+    private Coroutine rutinaElevacion;
+    private Coroutine rutinaCaida;
+
     private NavMeshAgent agent;
     public Transform[] waypoints;
     private int currentTargetIndex;
     public EnemyState currentState = EnemyState.Patrol;
     
-    
     //Detection
-
     private float detectionRadius = 8f;
     private Transform player;
     public float chaseStoppingDistance = 1.5f;
-    public LayerMask obstacleWall; //limitacion de detect atraves de paredes
-    public Transform eyePoint; //pos de ojos 
+    public LayerMask obstacleWall; 
+    public Transform eyePoint; 
     
     //posicion fija de disparo
     private Vector3 fixedShootPosition;
@@ -40,6 +42,7 @@ public class EnemigoA : MonoBehaviour
     public float invincivilityDuration = 0.3f;
     public bool isInvincible = false;
     protected float invincivilityTimer;
+    
     [Space]
     public bool canBeBounced = false;
     public float bounceCooldown = 0.5f;
@@ -62,14 +65,9 @@ public class EnemigoA : MonoBehaviour
     [Space]
     //Points
     public GameObject orb;
-
     public int orbOnBreakCount = 5;
     public float orbSpawnRadius = 1f;
     
-    
-     
-    
-
     void Start()
     {
         agent = GetComponent<NavMeshAgent>();
@@ -84,7 +82,6 @@ public class EnemigoA : MonoBehaviour
         }
     }
 
-    // Update is called once per frame
     void Update()
     {
         HandleInvincibility();
@@ -115,17 +112,16 @@ public class EnemigoA : MonoBehaviour
                     agent.ResetPath();
                     agent.isStopped = true;
                 }
-
                 break;
+
             case EnemyState.Shoot:
                 if (!CanDetectPlayer())
                 {
                     agent.isStopped = false;
                     currentState = EnemyState.Transition;
-                    
                 }
-
                 break;
+
             case EnemyState.Transition:
                 currentTargetIndex = GetNearestWaypointIndex();
                 agent.stoppingDistance = 0f;
@@ -134,23 +130,20 @@ public class EnemigoA : MonoBehaviour
                 {
                     currentState = EnemyState.Patrol;
                 }
-
                 break;
-            case EnemyState.Airborne:
-                tiempoEnAire -= Time.deltaTime;
-                if (tiempoEnAire <= 0f)
-                {
-                    
-                }
 
+            case EnemyState.Airborne:
+                if (tiempoEnAire > 0f)
+                {
+                    tiempoEnAire -= Time.deltaTime;
+                    if (tiempoEnAire <= 0f)
+                    {
+                        BajarAlSuelo();
+                    }
+                }
                 break;
         }
     }
-
-
-
-
-
 
     public bool CanDetectPlayer()
     {
@@ -175,14 +168,12 @@ public class EnemigoA : MonoBehaviour
         for (int i = 0; i < waypoints.Length; i++)
         {
             float dist = Vector3.Distance(transform.position, waypoints[i].position);
-
             if (minDist < dist)
             {
                 minDist = dist;
                 nearest = i;
             }
         }
-
         return nearest;
     }
     
@@ -194,6 +185,11 @@ public class EnemigoA : MonoBehaviour
         isInvincible = true;
         invincivilityTimer = invincivilityDuration;
 
+        if (currentState == EnemyState.Airborne)
+        {
+            tiempoEnAire = 1f; 
+        }
+
         if (currentHealth <= 0)
         {
             if (agent != null)
@@ -203,7 +199,6 @@ public class EnemigoA : MonoBehaviour
             }
 
             SpawnOrbOnBreak();
-            
             Destroy(gameObject);
         }
     }
@@ -227,29 +222,26 @@ public class EnemigoA : MonoBehaviour
 
     public void ElevarEnAire()
     {
-        if (agent != null && agent.enabled)
+        isKnockedBack = false;
+        knockBackTimer = 0f;
+        
+        
+        if (agent != null)
         {
-            agent.enabled = false;
+            agent.updatePosition = true;
+            agent.updateRotation = true;
+            if (agent.enabled) agent.enabled = false;
         }
 
+        Rigidbody rb = GetComponent<Rigidbody>();
+        if (rb != null) rb.isKinematic = true;
+        
         currentState = EnemyState.Airborne;
         tiempoEnAire = 1f;
+        
+        if(rutinaElevacion != null) StopCoroutine(rutinaElevacion);
 
-        transform.position += Vector3.up * 3f;
-    }
-
-    public void BajarAlSuelo()
-    {
-        tiempoEnAire = 0f;
-        currentState = EnemyState.Transition;
-        if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 5f, NavMesh.AllAreas))
-        {
-            transform.position = hit.position;
-            if(agent != null)
-            {
-                agent.enabled = true;
-            }
-        }
+        rutinaElevacion = StartCoroutine(SubidaSuave());
     }
 
     void HandleInvincibility()
@@ -268,6 +260,7 @@ public class EnemigoA : MonoBehaviour
     {
         return canBeBounced && !isInvincible && (Time.time - lastBounceTime > bounceCooldown);
     }
+
     void RegisterBounce()
     {
         if (!CanBeBounced()) return;
@@ -303,7 +296,6 @@ public class EnemigoA : MonoBehaviour
             agent.updatePosition = false;
             agent.updateRotation = false;
         }
-
     }
 
     void HandleKnockBack()
@@ -330,24 +322,98 @@ public class EnemigoA : MonoBehaviour
                 agent.isStopped = false;
             }
         }
-        
     }
 
     private void SpawnOrbOnBreak()
     {
         if (orb == null) return;
+        
+        for (int i = 0; i < orbOnBreakCount; i++)
         {
-            for (int i = 0; i < orbOnBreakCount; i++)
-            {
-                if (orb != null)
-                {
-                    Vector3 randomOffset = Random.insideUnitCircle * orbSpawnRadius;
-                    randomOffset.y = Mathf.Abs(randomOffset.y);
-                    Vector3 spawnPosition = transform.position + randomOffset;
-                    
-                    Instantiate(orb, spawnPosition, Quaternion.identity);
-                }
-            }
+            Vector3 randomOffset = Random.insideUnitCircle * orbSpawnRadius;
+            randomOffset.y = Mathf.Abs(randomOffset.y);
+            Vector3 spawnPosition = transform.position + randomOffset;
+            
+            Instantiate(orb, spawnPosition, Quaternion.identity);
+        }
+    }
+
+    private IEnumerator SubidaSuave()
+    {
+        Vector3 posInicial = transform.position;
+        Vector3 posFinal = transform.position + (Vector3.up * 3f);
+        
+        float duracionSubida = 0.3f; 
+        float tiempo = 0f;
+
+        while (tiempo < duracionSubida)
+        {
+            tiempo += Time.deltaTime;
+            float t = tiempo / duracionSubida;
+
+            t = Mathf.Sin(t * Mathf.PI * 0.5f);
+            transform.position = Vector3.Lerp(posInicial, posFinal, t);
+            yield return null;
+        }
+
+        transform.position = posFinal;
+    }
+
+    public void BajarAlSuelo()
+    {
+        if(rutinaElevacion != null) StopCoroutine(rutinaElevacion);
+        if(rutinaCaida != null)  StopCoroutine(rutinaCaida);
+
+        tiempoEnAire = -1f;
+        rutinaCaida = StartCoroutine(CaidaSuave());
+    }
+
+    private IEnumerator CaidaSuave()
+    {
+        Vector3 posInicial = transform.position;
+        Vector3 posFinal = posInicial - (Vector3.up * 3f);
+
+       
+        Collider miCollider = GetComponent<Collider>();
+        if (miCollider != null) miCollider.enabled = false;
+
+       
+        if (Physics.Raycast(transform.position + Vector3.up * 0.1f, Vector3.down, out RaycastHit hitFisico, 10f))
+        {
+            posFinal = hitFisico.point;
+        }
+        else if (NavMesh.SamplePosition(transform.position, out NavMeshHit navHit, 10f, NavMesh.AllAreas))
+        {
+            posFinal = navHit.position;
+        }
+
+       
+        if (miCollider != null) miCollider.enabled = true;
+
+        float duracionCaida = 0.1f;
+        float tiempo = 0f;
+
+        while (tiempo < duracionCaida)
+        {
+            tiempo += Time.deltaTime;
+            float t = tiempo / duracionCaida;
+
+            transform.position = Vector3.Lerp(posInicial, posFinal, t * t);
+            yield return null;
+        }
+
+        transform.position = posFinal;
+        currentState = EnemyState.Transition;
+
+        Rigidbody rb = GetComponent<Rigidbody>();
+        if (rb != null) rb.isKinematic = false;
+
+        if (agent != null)
+        {
+ 
+            agent.enabled = true;
+            agent.Warp(posFinal);
+            agent.isStopped = false;
         }
     }
 }
