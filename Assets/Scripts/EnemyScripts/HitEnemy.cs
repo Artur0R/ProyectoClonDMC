@@ -11,6 +11,7 @@ public class HitEnemy : MonoBehaviour
     public float damageInterval = 1f; // cada cuántos segundos hace daño
     public float damageTimer; // tiempo que falta para el siguiente golpe
     public float bounceDistance = 3f;
+    private float damage = 0;
 
     [Header("Retroceso")]
     public float knockBackDuration = 0.2f; // cuánto dura el retroceso (más alto = más lento)
@@ -120,6 +121,19 @@ public class HitEnemy : MonoBehaviour
                 agent.updateRotation = true;
                 agent.Warp(transform.position);
                 agent.isStopped = false;
+            }
+        }
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (other.gameObject.CompareTag("Player"))
+        {
+            damage++;
+
+            if (damage == 5)
+            {
+                Destroy(gameObject);
             }
         }
     }
