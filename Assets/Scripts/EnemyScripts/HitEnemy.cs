@@ -14,6 +14,7 @@ public class HitEnemy : MonoBehaviour
 
     [Header("Retroceso")]
     public float knockBackDuration = 0.2f; // cuánto dura el retroceso (más alto = más lento)
+    public float knockBackHorizontalForce = 4f;
     public float knockBackVerticalForce = 2f; // pequeño salto hacia arriba
     private bool isKnockedBack = false;
     private float knockBackTimer = 0f;
@@ -104,8 +105,7 @@ public class HitEnemy : MonoBehaviour
     {
         knockBackTimer -= Time.deltaTime;
 
-        float horizontalSpeed = bounceDistance / knockBackDuration; // recorre bounceDistance en total
-        Vector3 velocity = knockBackDirection * horizontalSpeed + Vector3.up * knockBackVerticalForce;
+        Vector3 velocity = knockBackDirection * knockBackHorizontalForce + Vector3.up * knockBackVerticalForce;
         transform.position += velocity * Time.deltaTime;
 
         if (knockBackTimer <= 0f)
