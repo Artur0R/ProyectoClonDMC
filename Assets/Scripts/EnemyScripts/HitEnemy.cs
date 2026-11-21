@@ -4,15 +4,22 @@ using UnityEngine.AI;
 public class HitEnemy : MonoBehaviour
 {
     [SerializeField] private Transform player;
-    [SerializeField] private NavMeshAgent agent;
-    public float hitDistance = 4f;
-    public enum EnemyState { Chase, Attack }
+     private NavMeshAgent agent;
+    public float hitDistance = 1.8f;
+
+    public enum EnemyState
+    {
+        Chase, 
+        Attack, 
+        AirBorne
+        
+    }
     public EnemyState currentState = EnemyState.Chase;
     public float damageInterval = 1f; // cada cuántos segundos hace daño
     public float damageTimer; // tiempo que falta para el siguiente golpe
     public float bounceDistance = 3f;
-    private float damage = 0;
 
+    public int attackDamage = 10;
     [Header("Retroceso")]
     public float knockBackDuration = 0.2f; // cuánto dura el retroceso (más alto = más lento)
     public float knockBackHorizontalForce = 4f;
@@ -37,7 +44,7 @@ public class HitEnemy : MonoBehaviour
             return;
         }
 
-        Chase();
+        //Chase();
 
         if (currentState == EnemyState.Chase && Vector3.Distance(transform.position, player.position) <= hitDistance)
         {
@@ -69,8 +76,8 @@ public class HitEnemy : MonoBehaviour
 
         if (damageTimer <= 0) // si ya toca golpear al player
         {
-            //player.GetComponent<PlayerMovement>().OnDamage(); // le pega al player
-            // comento mientras aún no están las stats de daño
+            player.GetComponent<PlayerStats>()?.TakeDamage(10); // le pega al player
+            
 
             ApplyKnockBack(player.position); // se aleja poco a poco, no de golpe
 
@@ -121,19 +128,6 @@ public class HitEnemy : MonoBehaviour
                 agent.updateRotation = true;
                 agent.Warp(transform.position);
                 agent.isStopped = false;
-            }
-        }
-    }
-
-    private void OnTriggerEnter(Collider other)
-    {
-        if (other.gameObject.CompareTag("Player"))
-        {
-            damage++;
-
-            if (damage == 5)
-            {
-                Destroy(gameObject);
             }
         }
     }
