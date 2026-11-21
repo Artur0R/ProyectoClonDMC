@@ -12,6 +12,13 @@ public class HitEnemy : MonoBehaviour
     public float damageTimer; // tiempo que falta para el siguiente golpe
     public float bounceDistance = 3f;
 
+    [Header("Retroceso")]
+    public float knockBackDuration = 0.2f; // cuánto dura el retroceso (más alto = más lento)
+    public float knockBackVerticalForce = 2f; // pequeño salto hacia arriba
+    private bool isKnockedBack = false;
+    private float knockBackTimer = 0f;
+    private Vector3 knockBackDirection;
+
     void Start()
     {
         if (agent == null)
@@ -22,6 +29,12 @@ public class HitEnemy : MonoBehaviour
 
     void Update()
     {
+        if (isKnockedBack) // mientras retrocede no persigue ni ataca
+        {
+            HandleKnockBack();
+            return;
+        }
+
         Chase();
 
         if (currentState == EnemyState.Chase && Vector3.Distance(transform.position, player.position) <= hitDistance)
@@ -57,10 +70,7 @@ public class HitEnemy : MonoBehaviour
             //player.GetComponent<PlayerMovement>().OnDamage(); // le pega al player
             // comento mientras aún no están las stats de daño
 
-            Vector3 bounceDirection = transform.position - player.position; // dirección para alejarse del player
-            bounceDirection.y = 0f; // solo por el suelo
-
-            agent.Move(bounceDirection.normalized * bounceDistance); // se aleja de golpe
+            ApplyKnockBack(player.position); // se aleja poco a poco, no de golpe
 
             damageTimer = damageInterval; // se reinicia el temporizador
 
@@ -69,6 +79,48 @@ public class HitEnemy : MonoBehaviour
         else if (Vector3.Distance(transform.position, player.position) >= hitDistance) // si el player se aleja
         {
             currentState = EnemyState.Chase; // lo vuelve a perseguir
+        }
+    }
+
+    void ApplyKnockBack(Vector3 attackerPosition)
+    {
+        Vector3 dir = transform.position - attackerPosition;
+        dir.y = 0f;
+        if (dir.sqrMagnitude < 0.0001f) { dir = -transform.forward; dir.y = 0f; }
+
+        knockBackDirection = dir.normalized;
+        isKnockedBack = true;
+        knockBackTimer = knockBackDuration;
+
+        if (agent != null && agent.enabled && agent.isOnNavMesh)
+        {
+            agent.isStopped = true;
+            agent.updatePosition = false;
+            agent.updateRotation = false;
+        }
+    }
+
+    void HandleKnockBack()
+    {
+        knockBackTimer -= Time.deltaTime;
+
+        float horizontalSpeed = bounceDistance / knockBackDuration; // recorre bounceDistance en total
+        Vector3 velocity = knockBackDirection * horizontalSpeed + Vector3.up * knockBackVerticalForce;
+        transform.position += velocity * Time.deltaTime;
+
+        if (knockBackTimer <= 0f)
+        {
+            isKnockedBack = false;
+            if (agent != null && agent.enabled)
+            {
+                if (NavMesh.SamplePosition(transform.position, out NavMeshHit hit, 2f, NavMesh.AllAreas))
+                    transform.position = hit.position;
+
+                agent.updatePosition = true;
+                agent.updateRotation = true;
+                agent.Warp(transform.position);
+                agent.isStopped = false;
+            }
         }
     }
 }
