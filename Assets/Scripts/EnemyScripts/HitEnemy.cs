@@ -139,7 +139,7 @@ public class HitEnemy : MonoBehaviour
         {
             damage++;
 
-            if (damage == 5)
+            if (damage == 5f)
             {
                 Destroy(gameObject);
             }
