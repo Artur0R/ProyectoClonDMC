@@ -128,9 +128,10 @@ GameObject:
   - component: {fileID: 7620502207455300925}
   - component: {fileID: 5664857589351953067}
   - component: {fileID: 6804843635318671918}
+  - component: {fileID: -8098897353706517817}
   m_Layer: 0
   m_Name: HitEnemy
-  m_TagString: Untagged
+  m_TagString: Enemy
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
@@ -221,12 +222,15 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HitEnemy
   player: {fileID: 0}
-  agent: {fileID: 6804843635318671918}
   hitDistance: 4
   currentState: 0
   damageInterval: 1
   damageTimer: 0
   bounceDistance: 3
+  attackDamage: 10
+  knockBackDuration: 0.2
+  knockBackHorizontalForce: 4
+  knockBackVerticalForce: 2
 --- !u!136 &5664857589351953067
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -272,3 +276,30 @@ NavMeshAgent:
   m_BaseOffset: 1
   m_WalkableMask: 4294967295
   m_ObstacleAvoidanceType: 4
+--- !u!54 &-8098897353706517817
+Rigidbody:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8096343916026133287}
+  serializedVersion: 5
+  m_Mass: 1
+  m_LinearDamping: 0
+  m_AngularDamping: 0.05
+  m_CenterOfMass: {x: 0, y: 0, z: 0}
+  m_InertiaTensor: {x: 1, y: 1, z: 1}
+  m_InertiaRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_IncludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ExcludeLayers:
+    serializedVersion: 2
+    m_Bits: 0
+  m_ImplicitCom: 1
+  m_ImplicitTensor: 1
+  m_UseGravity: 1
+  m_IsKinematic: 1
+  m_Interpolate: 0
+  m_Constraints: 0
+  m_CollisionDetection: 0
