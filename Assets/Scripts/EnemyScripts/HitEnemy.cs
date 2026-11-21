@@ -1,5 +1,6 @@
 using UnityEngine;
 using UnityEngine.AI;
+using System.Collections;
 
 public class HitEnemy : MonoBehaviour
 {
@@ -28,6 +29,11 @@ public class HitEnemy : MonoBehaviour
     private bool isKnockedBack = false;
     private float knockBackTimer = 0f;
     private Vector3 knockBackDirection;
+
+    [Header("Uppercut")]
+    private float tiempoEnAire = 0f;
+    private Coroutine rutinaElevacion;
+    private Coroutine rutinaCaida;
 
     void Start()
     {
@@ -61,6 +67,16 @@ public class HitEnemy : MonoBehaviour
 
             case EnemyState.Attack:
                 Attack();
+                break;
+            case EnemyState.AirBorne:
+                if (tiempoEnAire > 0f)
+                {
+                    tiempoEnAire -= Time.deltaTime;
+                    if (tiempoEnAire <= 0f)
+                    {
+                        DownFloor();
+                    }
+                }
                 break;
         }
     }
@@ -131,6 +147,91 @@ public class HitEnemy : MonoBehaviour
                 agent.isStopped = false;
             }
         }
+    }
+
+    public void LiftIntoTheAir()
+    {
+        isKnockedBack = false;
+        knockBackTimer = 0f;
+
+        if (agent != null)
+        {
+            agent.updatePosition = true;
+            agent.updateRotation = true;
+            if (agent.enabled) agent.enabled = false;
+        }
+
+        currentState = EnemyState.AirBorne;
+        tiempoEnAire = 1f;
+
+        if (rutinaElevacion != null) StopCoroutine(rutinaElevacion);
+        rutinaElevacion = StartCoroutine(SubidaSuave());
+    }
+
+    public void KeepOnAir() // si le pegas mientras está en el aire, se queda arriba un poco más
+    {
+        if (currentState == EnemyState.AirBorne) tiempoEnAire = 1f;
+    }
+
+    public void DownFloor()
+    {
+        if (rutinaElevacion != null) StopCoroutine(rutinaElevacion);
+        if (rutinaCaida != null) StopCoroutine(rutinaCaida);
+
+        tiempoEnAire = -1f;
+        rutinaCaida = StartCoroutine(CaidaSuave());
+    }
+
+    private IEnumerator SmoothAscent()
+    {
+        Vector3 posInicial = transform.position;
+        Vector3 posFinal = transform.position + (Vector3.up * 3f);
+        float duracionSubida = 0.3f;
+        float tiempo = 0f;
+
+        while (tiempo < duracionSubida)
+        {
+            tiempo += Time.deltaTime;
+            float t = Mathf.Sin((tiempo / duracionSubida) * Mathf.PI * 0.5f);
+            transform.position = Vector3.Lerp(posInicial, posFinal, t);
+            yield return null;
+        }
+        transform.position = posFinal;
+    }
+
+    private IEnumerator SoftFall()
+    {
+        Vector3 posInicial = transform.position;
+        Vector3 posFinal = posInicial - (Vector3.up * 3f);
+
+        Collider miCollider = GetComponent<Collider>();
+        if (miCollider != null) miCollider.enabled = false;
+
+        if (Physics.Raycast(transform.position + Vector3.up * 0.1f, Vector3.down, out RaycastHit hitFisico, 10f))
+            posFinal = hitFisico.point;
+        else if (NavMesh.SamplePosition(transform.position, out NavMeshHit navHit, 10f, NavMesh.AllAreas))
+            posFinal = navHit.position;
+
+        if (miCollider != null) miCollider.enabled = true;
+
+        float duracionCaida = 0.1f;
+        float tiempo = 0f;
+        while (tiempo < duracionCaida)
+        {
+            tiempo += Time.deltaTime;
+            float t = tiempo / duracionCaida;
+            transform.position = Vector3.Lerp(posInicial, posFinal, t * t);
+            yield return null;
+        }
+        transform.position = posFinal;
+
+        if (agent != null)
+        {
+            agent.enabled = true;
+            agent.Warp(posFinal);
+            agent.isStopped = false;
+        }
+        currentState = EnemyState.Chase; // vuelve a perseguir al player
     }
 
     private void OnTriggerEnter(Collider other)
