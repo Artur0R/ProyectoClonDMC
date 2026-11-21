@@ -2238,6 +2238,14 @@ PrefabInstance:
       propertyPath: player
       value: 
       objectReference: {fileID: 1066210099}
+    - target: {fileID: 7620502207455300925, guid: 2c8fe7e9f8e854c478e5c8d366d83671, type: 3}
+      propertyPath: hitDistance
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 7620502207455300925, guid: 2c8fe7e9f8e854c478e5c8d366d83671, type: 3}
+      propertyPath: damageInterval
+      value: 2
+      objectReference: {fileID: 0}
     - target: {fileID: 8096343916026133287, guid: 2c8fe7e9f8e854c478e5c8d366d83671, type: 3}
       propertyPath: m_Name
       value: HitEnemy
