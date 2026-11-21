@@ -6,6 +6,7 @@ public class HitEnemy : MonoBehaviour
     [SerializeField] private Transform player;
      private NavMeshAgent agent;
     public float hitDistance = 1.8f;
+    private float damage = 0;
 
     public enum EnemyState
     {
@@ -128,6 +129,19 @@ public class HitEnemy : MonoBehaviour
                 agent.updateRotation = true;
                 agent.Warp(transform.position);
                 agent.isStopped = false;
+            }
+        }
+    }
+
+    private void OnTriggerEnter(Collider other)
+    {
+        if (other.gameObject.CompareTag("Player"))
+        {
+            damage++;
+
+            if (damage == 5)
+            {
+                Destroy(gameObject);
             }
         }
     }
