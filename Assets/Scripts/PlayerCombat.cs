@@ -110,6 +110,7 @@ public class PlayerCombat : MonoBehaviour
 
     private void Update()
     {
+        if (Time.timeScale == 0f) return;
         if (IsTargeting)
             FaceTarget();
 
@@ -185,6 +186,7 @@ public class PlayerCombat : MonoBehaviour
 
     public void OnTarget(InputAction.CallbackContext context)
     {
+        if (Time.timeScale == 0f) return;
         if (context.started)
         {
             IsTargeting = true;
@@ -222,6 +224,7 @@ public class PlayerCombat : MonoBehaviour
 
     public void OnAttack(InputAction.CallbackContext context)
     {
+        if (Time.timeScale == 0f) return;
         if (!context.performed) return;
 
         bool inAir = movement != null && !movement.IsGrounded;
@@ -253,8 +256,17 @@ public class PlayerCombat : MonoBehaviour
             float localY = Vector3.Dot(worldInput, forward);
             float localX = Vector3.Dot(worldInput, right);
 
-            if (localY > 0.5f && Mathf.Abs(localY) > Mathf.Abs(localX)) { TryStab(); return; }
-            if (localY < -0.5f && Mathf.Abs(localY) > Mathf.Abs(localX)) { TryUppercut(); return; }
+            if (localY > 0.5f && Mathf.Abs(localY) > Mathf.Abs(localX) && playerStats != null && playerStats.hasStab) 
+            { 
+                TryStab();
+                return; 
+            }
+
+            if (localY < -0.5f && Mathf.Abs(localY) > Mathf.Abs(localX) && playerStats != null && playerStats.hasUpperCut)
+            {
+                TryUppercut(); 
+                return;
+            }
         }
 
         TryNormalAttack();
@@ -416,6 +428,7 @@ public class PlayerCombat : MonoBehaviour
 
     public void OnFire(InputAction.CallbackContext context)
     {
+        if (Time.timeScale == 0f) return;
         if (context.performed)
         {
             fireHeld = true;

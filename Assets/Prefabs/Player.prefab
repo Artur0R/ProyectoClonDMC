@@ -109,6 +109,7 @@ MonoBehaviour:
   backwardJumpDistance: 2
   targetingJumpThreshold: 0.3
   jumpMoveSpeed: 9
+  hangTimeGravityMultiplier: 0.3
 --- !u!114 &2766965650007163432
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -290,6 +291,22 @@ MonoBehaviour:
         m_CallState: 2
     m_ActionId: 1fab8ea6-7f57-47ed-a086-75ce511afaa9
     m_ActionName: 'Player/Fire[/Mouse/rightButton,/XInputControllerWindows/rightShoulder]'
+  - m_PersistentCalls:
+      m_Calls:
+      - m_Target: {fileID: 0}
+        m_TargetAssemblyTypeName: UI_Shop, Assembly-CSharp
+        m_MethodName: OnToggleShop
+        m_Mode: 0
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
+    m_ActionId: 20ed7a1d-b595-4eff-b48a-10804cc49aa2
+    m_ActionName: 'Player/ToggleShop[/Keyboard/q]'
   m_NeverAutoSwitchControlSchemes: 0
   m_DefaultControlScheme: 
   m_DefaultActionMap: 
@@ -334,6 +351,7 @@ MonoBehaviour:
   comboWindow: 0.6
   stabCooldown: 0.3
   stabDuration: 0.25
+  stabNoTargetImpulseMultiplier: 1.5
   uppercutCooldown: 0.8
   uppercutDuration: 0.4
   diveDuration: 0.35
@@ -342,8 +360,8 @@ MonoBehaviour:
   comboImpulseDuration: 0.15
   stabImpulseSpeed: 8
   stabImpulseDuration: 0.12
-  uppercutImpulseSpeed: 5
-  uppercutImpulseDuration: 0.2
+  uppercutLift: 6
+  uppercutHangTime: 0.35
   comboHitboxDuration: 0.2
   stabHitboxDuration: 0.15
   uppercutHitboxDuration: 0.25
@@ -372,6 +390,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fbe4f9e5427ae3f40ab716ec8b3e4f9a, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PlayerStats
+  hasUpperCut: 0
+  hasTargetDash: 0
+  hasStab: 0
   data: {fileID: 11400000, guid: 01cc242068e18f446bf79d35b9859c91, type: 2}
   currentHealth: 0
   currentCoins: 0

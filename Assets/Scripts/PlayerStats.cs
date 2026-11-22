@@ -3,6 +3,11 @@ using UnityEngine;
 
 public class PlayerStats : MonoBehaviour
 {
+    [Header("Habilidades Desbloqueadas")]
+    public bool hasUpperCut = false;
+    public bool hasTargetDash = false;
+    public bool hasStab = false;
+    
     [Header("Datos")]
     [SerializeField] private PlayerStatsData data;
 
@@ -83,6 +88,14 @@ public class PlayerStats : MonoBehaviour
         return true;
     }
 
+    public bool SpendCoins(int amount)
+    {
+        if (CurrentCoins < amount) return false;
+        currentCoins -= amount;
+        OnCoinsChanged?.Invoke(currentCoins);
+        return true;
+    }
+
     public bool TryUpgradeMaxHealth()
     {
         if (data == null) return false;
@@ -107,5 +120,18 @@ public class PlayerStats : MonoBehaviour
     public void ResetStats()
     {
         Initialize();
+    }
+    
+    public void UnlockUppercut()
+    {
+        hasUpperCut = true;
+    }
+    public void UnlockTargetDash()
+    {
+        hasTargetDash = true;
+    }
+    public void UnlockStab()
+    {
+        hasStab = true;
     }
 }
