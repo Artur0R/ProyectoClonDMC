@@ -236,6 +236,17 @@ public class HitEnemy : MonoBehaviour
 
     private void OnTriggerEnter(Collider other)
     {
+        // verifica colision con la espada del player
+        AttackHitbox attackHitbox = other.GetComponentInParent<AttackHitbox>();
+        if (attackHitbox != null)
+        {
+            if (attackHitbox.esUpperCut) LiftIntoTheAir(); // uppercut: lo lanza
+            else if (attackHitbox.esDiveAttack) DownFloor(); // ataque en picada: lo baja
+            else KeepOnAir(); // golpe normal: si está en el aire, se queda arriba
+            return;
+        }
+
+        // daño
         if (other.gameObject.CompareTag("Player"))
         {
             damage++;
