@@ -165,7 +165,7 @@ public class HitEnemy : MonoBehaviour
         tiempoEnAire = 1f;
 
         if (rutinaElevacion != null) StopCoroutine(rutinaElevacion);
-        rutinaElevacion = StartCoroutine(SubidaSuave());
+        rutinaElevacion = StartCoroutine(SoftAscent());
     }
 
     public void KeepOnAir() // si le pegas mientras está en el aire, se queda arriba un poco más
@@ -179,10 +179,10 @@ public class HitEnemy : MonoBehaviour
         if (rutinaCaida != null) StopCoroutine(rutinaCaida);
 
         tiempoEnAire = -1f;
-        rutinaCaida = StartCoroutine(CaidaSuave());
+        rutinaCaida = StartCoroutine(SoftFall());
     }
 
-    private IEnumerator SmoothAscent()
+    private IEnumerator SoftAscent()
     {
         Vector3 posInicial = transform.position;
         Vector3 posFinal = transform.position + (Vector3.up * 3f);
