@@ -7,7 +7,6 @@ public class HitEnemy : MonoBehaviour
     [SerializeField] private Transform player;
      private NavMeshAgent agent;
     public float hitDistance = 1.8f;
-    private float damage = 0;
 
     public enum EnemyState
     {
@@ -31,9 +30,24 @@ public class HitEnemy : MonoBehaviour
     private Vector3 knockBackDirection;
 
     [Header("Uppercut")]
-    private float tiempoEnAire = 0f;
-    private Coroutine rutinaElevacion;
-    private Coroutine rutinaCaida;
+    private float airTime = 0f;
+    private Coroutine liftRoutine;
+    private Coroutine fallRoutine;
+
+    [Header("Health")]
+    public int maxHealth = 5;
+    public int currentHealth;
+    public int swordDamage = 1; // daño que recibe por cada espadazo
+
+    [Header("Sword stun")]
+    public float swordStunDuration = 0.5f; // tiempo sin poder atacar después de un espadazo
+    private float swordStunTimer = 0f;
+
+    [Header("Gem drop")]
+    public GameObject redGemPrefab;
+    public int redGemCount = 5;
+    [Range(0f, 1f)] public float greenGemChance = 0.3f; // probabilidad de soltar una gema verde
+    public float gemSpawnRadius = 1f;
 
     void Start()
     {
@@ -41,10 +55,14 @@ public class HitEnemy : MonoBehaviour
         {
             agent = GetComponent<NavMeshAgent>();
         }
+
+        currentHealth = maxHealth;
     }
 
     void Update()
     {
+        if (swordStunTimer > 0f) swordStunTimer -= Time.deltaTime;
+
         if (isKnockedBack) // mientras retrocede no persigue ni ataca
         {
             HandleKnockBack();
@@ -69,10 +87,10 @@ public class HitEnemy : MonoBehaviour
                 Attack();
                 break;
             case EnemyState.AirBorne:
-                if (tiempoEnAire > 0f)
+                if (airTime > 0f)
                 {
-                    tiempoEnAire -= Time.deltaTime;
-                    if (tiempoEnAire <= 0f)
+                    airTime -= Time.deltaTime;
+                    if (airTime <= 0f)
                     {
                         DownFloor();
                     }
@@ -89,6 +107,8 @@ public class HitEnemy : MonoBehaviour
 
     private void Attack()
     {
+        if (swordStunTimer > 0f) return; // no puede atacar mientras recibe espadazos
+
         damageTimer -= Time.deltaTime; // descuenta el tiempo
 
         if (damageTimer <= 0) // si ya toca golpear al player
@@ -162,88 +182,119 @@ public class HitEnemy : MonoBehaviour
         }
 
         currentState = EnemyState.AirBorne;
-        tiempoEnAire = 1f;
+        airTime = 1f;
 
-        if (rutinaElevacion != null) StopCoroutine(rutinaElevacion);
-        rutinaElevacion = StartCoroutine(SoftAscent());
+        if (liftRoutine != null) StopCoroutine(liftRoutine);
+        liftRoutine = StartCoroutine(SoftAscent());
     }
 
     public void KeepOnAir() // si le pegas mientras está en el aire, se queda arriba un poco más
     {
-        if (currentState == EnemyState.AirBorne) tiempoEnAire = 1f;
+        if (currentState == EnemyState.AirBorne) airTime = 1f;
     }
 
     public void DownFloor()
     {
-        if (rutinaElevacion != null) StopCoroutine(rutinaElevacion);
-        if (rutinaCaida != null) StopCoroutine(rutinaCaida);
+        if (liftRoutine != null) StopCoroutine(liftRoutine);
+        if (fallRoutine != null) StopCoroutine(fallRoutine);
 
-        tiempoEnAire = -1f;
-        rutinaCaida = StartCoroutine(SoftFall());
+        airTime = -1f;
+        fallRoutine = StartCoroutine(SoftFall());
     }
 
     private IEnumerator SoftAscent()
     {
-        Vector3 posInicial = transform.position;
-        Vector3 posFinal = transform.position + (Vector3.up * 3f);
-        float duracionSubida = 0.3f;
-        float tiempo = 0f;
+        Vector3 startPos = transform.position;
+        Vector3 endPos = transform.position + (Vector3.up * 3f);
+        float riseDuration = 0.3f;
+        float elapsed = 0f;
 
-        while (tiempo < duracionSubida)
+        while (elapsed < riseDuration)
         {
-            tiempo += Time.deltaTime;
-            float t = Mathf.Sin((tiempo / duracionSubida) * Mathf.PI * 0.5f);
-            transform.position = Vector3.Lerp(posInicial, posFinal, t);
+            elapsed += Time.deltaTime;
+            float t = Mathf.Sin((elapsed / riseDuration) * Mathf.PI * 0.5f);
+            transform.position = Vector3.Lerp(startPos, endPos, t);
             yield return null;
         }
-        transform.position = posFinal;
+        transform.position = endPos;
     }
 
     private IEnumerator SoftFall()
     {
-        Vector3 posInicial = transform.position;
-        Vector3 posFinal = posInicial - (Vector3.up * 3f);
+        Vector3 startPos = transform.position;
+        Vector3 endPos = startPos - (Vector3.up * 3f);
 
-        Collider miCollider = GetComponent<Collider>();
-        if (miCollider != null) miCollider.enabled = false;
+        Collider ownCollider = GetComponent<Collider>();
+        if (ownCollider != null) ownCollider.enabled = false;
 
-        if (Physics.Raycast(transform.position + Vector3.up * 0.1f, Vector3.down, out RaycastHit hitFisico, 10f))
-            posFinal = hitFisico.point;
+        if (Physics.Raycast(transform.position + Vector3.up * 0.1f, Vector3.down, out RaycastHit groundHit, 10f))
+            endPos = groundHit.point;
         else if (NavMesh.SamplePosition(transform.position, out NavMeshHit navHit, 10f, NavMesh.AllAreas))
-            posFinal = navHit.position;
+            endPos = navHit.position;
 
-        if (miCollider != null) miCollider.enabled = true;
+        if (ownCollider != null) ownCollider.enabled = true;
 
-        float duracionCaida = 0.1f;
-        float tiempo = 0f;
-        while (tiempo < duracionCaida)
+        float fallDuration = 0.1f;
+        float elapsed = 0f;
+        while (elapsed < fallDuration)
         {
-            tiempo += Time.deltaTime;
-            float t = tiempo / duracionCaida;
-            transform.position = Vector3.Lerp(posInicial, posFinal, t * t);
+            elapsed += Time.deltaTime;
+            float t = elapsed / fallDuration;
+            transform.position = Vector3.Lerp(startPos, endPos, t * t);
             yield return null;
         }
-        transform.position = posFinal;
+        transform.position = endPos;
 
         if (agent != null)
         {
             agent.enabled = true;
-            agent.Warp(posFinal);
+            agent.Warp(endPos);
             agent.isStopped = false;
         }
         currentState = EnemyState.Chase; // vuelve a perseguir al player
     }
 
+    public void TakeDamage(int amount) // público para que también lo usen los disparos
+    {
+        currentHealth -= amount;
+        if (currentHealth <= 0) Die();
+    }
+
+    private void Die()
+    {
+        DropGems();
+        Destroy(gameObject);
+    }
+
+    private void DropGems()
+    {
+        for (int i = 0; i < redGemCount; i++)
+        {
+            SpawnGem(redGemPrefab);
+        }
+    }
+
+    private void SpawnGem(GameObject gemPrefab)
+    {
+        if (gemPrefab == null) return;
+
+        Vector2 randomCircle = Random.insideUnitCircle * gemSpawnRadius;
+        Vector3 spawnPosition = transform.position + new Vector3(randomCircle.x, 0.5f, randomCircle.y);
+        Instantiate(gemPrefab, spawnPosition, Quaternion.identity);
+    }
+
     private void OnTriggerEnter(Collider other)
     {
-        if (other.gameObject.CompareTag("Player"))
-        {
-            damage++;
+        // verifica colision con la espada del player
+        AttackHitbox attackHitbox = other.GetComponentInParent<AttackHitbox>();
+        if (attackHitbox == null) return;
 
-            if (damage == 5f)
-            {
-                Destroy(gameObject);
-            }
-        }
+        swordStunTimer = swordStunDuration; // aturdido: no ataca por un momento
+
+        if (attackHitbox.esUpperCut) LiftIntoTheAir(); // uppercut: lo lanza
+        else if (attackHitbox.esDiveAttack) DownFloor(); // ataque en picada: lo baja
+        else KeepOnAir(); // golpe normal: si está en el aire, se queda arriba
+
+        TakeDamage(swordDamage);
     }
 }
