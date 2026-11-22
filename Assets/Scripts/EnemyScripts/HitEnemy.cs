@@ -7,13 +7,15 @@ public class HitEnemy : MonoBehaviour
     [SerializeField] private Transform player;
      private NavMeshAgent agent;
     public float hitDistance = 1.8f;
+    public float detectionRadius = 10f; // distancia a la que detecta al player
+    public float loseRadius = 15f; // si el player se aleja más que esto, lo pierde y se queda quieto
 
     public enum EnemyState
     {
         Chase, 
         Attack, 
-        AirBorne
-        
+        AirBorne,
+        Idle // quieto hasta detectar al player
     }
     public EnemyState currentState = EnemyState.Chase;
     public float damageInterval = 1f; // cada cuántos segundos hace daño
@@ -45,18 +47,22 @@ public class HitEnemy : MonoBehaviour
 
     [Header("Gem drop")]
     public GameObject redGemPrefab;
+    public GameObject greenGemPrefab;
     public int redGemCount = 5;
     [Range(0f, 1f)] public float greenGemChance = 0.3f; // probabilidad de soltar una gema verde
     public float gemSpawnRadius = 1f;
 
     void Start()
     {
+        player = GameObject.FindGameObjectWithTag("Player").transform; // busca al player de la escena
+
         if (agent == null)
         {
             agent = GetComponent<NavMeshAgent>();
         }
 
         currentHealth = maxHealth;
+        currentState = EnemyState.Idle; // parte quieto hasta detectar al player
     }
 
     void Update()
@@ -71,6 +77,15 @@ public class HitEnemy : MonoBehaviour
 
         //Chase();
 
+        if (currentState == EnemyState.Idle && Vector3.Distance(transform.position, player.position) <= detectionRadius)
+        {
+            currentState = EnemyState.Chase; // detectó al player: lo persigue
+        }
+        else if ((currentState == EnemyState.Chase || currentState == EnemyState.Attack) && Vector3.Distance(transform.position, player.position) > loseRadius)
+        {
+            currentState = EnemyState.Idle; // perdió al player: se queda quieto
+        }
+
         if (currentState == EnemyState.Chase && Vector3.Distance(transform.position, player.position) <= hitDistance)
         {
             currentState = EnemyState.Attack;
@@ -79,6 +94,10 @@ public class HitEnemy : MonoBehaviour
 
         switch (currentState)
         {
+            case EnemyState.Idle:
+                Idle();
+                break;
+
             case EnemyState.Chase:
                 Chase();
                 break;
@@ -97,6 +116,11 @@ public class HitEnemy : MonoBehaviour
                 }
                 break;
         }
+    }
+
+    private void Idle()
+    {
+        if (agent != null && agent.enabled && agent.isOnNavMesh) agent.isStopped = true; // quieto esperando al player
     }
 
     private void Chase()
@@ -272,6 +296,11 @@ public class HitEnemy : MonoBehaviour
         {
             SpawnGem(redGemPrefab);
         }
+
+        if (Random.value < greenGemChance) // a veces suelta una gema verde (cura)
+        {
+            SpawnGem(greenGemPrefab);
+        }
     }
 
     private void SpawnGem(GameObject gemPrefab)
@@ -296,5 +325,13 @@ public class HitEnemy : MonoBehaviour
         else KeepOnAir(); // golpe normal: si está en el aire, se queda arriba
 
         TakeDamage(swordDamage);
+    }
+
+    private void OnDrawGizmosSelected() // dibuja el radio de detección en la escena
+    {
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(transform.position, detectionRadius);
+        Gizmos.color = Color.red;
+        Gizmos.DrawWireSphere(transform.position, loseRadius); // si el player sale de aquí, lo pierde
     }
 }

@@ -9,27 +9,51 @@ public class BombEnemy : MonoBehaviour
     [SerializeField] private Transform player;
     [SerializeField] private NavMeshAgent agent;
     public float viewDistance = 12f;
-    public enum EnemyState { Chase, Still, AirBorne }
+    public float detectionRadius = 15f; // distancia a la que detecta al player
+    public float loseRadius = 20f; // si el player se aleja más que esto, lo pierde y se queda quieto
+    public enum EnemyState { Chase, Still, AirBorne, Idle }
     public EnemyState currentState = EnemyState.Chase;
     private float initialInstantiationTime = 0f;
     private float repetitionInstantiationTime = 2f;
-    private float damage = 0;
 
     [Header("Uppercut")]
     private float airTime = 0f;
     private Coroutine liftRoutine;
     private Coroutine fallRoutine;
 
+    [Header("Health")]
+    public int maxHealth = 2;
+    public int currentHealth;
+    public int swordDamage = 1; // daño que recibe por cada espadazo
+
+    [Header("Sword stun")]
+    public float swordStunDuration = 0.5f; // tiempo sin poder lanzar bombas después de un espadazo
+    private float swordStunTimer = 0f;
+
+    [Header("Gem drop")]
+    public GameObject redGemPrefab;
+    public GameObject greenGemPrefab;
+    public int redGemCount = 5;
+    [Range(0f, 1f)] public float greenGemChance = 0.3f; // probabilidad de soltar una gema verde
+    public float gemSpawnRadius = 1f;
+
     void Start()
     {
+        player = GameObject.FindGameObjectWithTag("Player").transform; // busca al player de la escena
+
         if (agent == null)
         {
             agent = GetComponent<NavMeshAgent>();
         }
+
+        currentHealth = maxHealth;
+        currentState = EnemyState.Idle; // parte quieto hasta detectar al player
     }
 
     void Update()
     {
+        if (swordStunTimer > 0f) swordStunTimer -= Time.deltaTime;
+
         if (currentState == EnemyState.AirBorne) // en el aire no persigue ni lanza bombas
         {
             airTime -= Time.deltaTime;
@@ -40,7 +64,15 @@ public class BombEnemy : MonoBehaviour
             return;
         }
 
-        Chase();
+        if (currentState == EnemyState.Idle && Vector3.Distance(transform.position, player.position) <= detectionRadius)
+        {
+            currentState = EnemyState.Chase; // detectó al player: lo persigue
+        }
+        else if ((currentState == EnemyState.Chase || currentState == EnemyState.Still) && Vector3.Distance(transform.position, player.position) > loseRadius)
+        {
+            currentState = EnemyState.Idle; // perdió al player: se queda quieto
+            CancelInvoke("LaunchBomb"); // y deja de lanzar bombas
+        }
 
         if (currentState == EnemyState.Chase && Vector3.Distance(transform.position, player.position) <= viewDistance)
         {
@@ -56,6 +88,10 @@ public class BombEnemy : MonoBehaviour
 
         switch (currentState)
         {
+            case EnemyState.Idle:
+                Idle();
+                break;
+
             case EnemyState.Chase:
                 Chase();
                 break;
@@ -68,7 +104,14 @@ public class BombEnemy : MonoBehaviour
 
     private void LaunchBomb()
     {
+        if (swordStunTimer > 0f) return; // no puede atacar mientras recibe espadazos
+
         Instantiate(bombPrefab, shootPosition.position, transform.rotation); // Lanzar Bomba
+    }
+
+    private void Idle()
+    {
+        if (agent != null && agent.enabled && agent.isOnNavMesh) agent.isStopped = true; // quieto esperando al player
     }
 
     private void Chase()
@@ -164,26 +207,60 @@ public class BombEnemy : MonoBehaviour
         currentState = EnemyState.Chase; // vuelve a perseguir (y a lanzar bombas si estás cerca)
     }
 
+    public void TakeDamage(int amount) // público para que también lo usen los disparos
+    {
+        currentHealth -= amount;
+        if (currentHealth <= 0) Die();
+    }
+
+    private void Die()
+    {
+        DropGems();
+        Destroy(gameObject);
+    }
+
+    private void DropGems()
+    {
+        for (int i = 0; i < redGemCount; i++)
+        {
+            SpawnGem(redGemPrefab);
+        }
+
+        if (Random.value < greenGemChance) // a veces suelta una gema verde (cura)
+        {
+            SpawnGem(greenGemPrefab);
+        }
+    }
+
+    private void SpawnGem(GameObject gemPrefab)
+    {
+        if (gemPrefab == null) return;
+
+        Vector2 randomCircle = Random.insideUnitCircle * gemSpawnRadius;
+        Vector3 spawnPosition = transform.position + new Vector3(randomCircle.x, 0.5f, randomCircle.y);
+        Instantiate(gemPrefab, spawnPosition, Quaternion.identity);
+    }
+
     private void OnTriggerEnter(Collider other)
     {
         // verifica colisión con la espada del player
         AttackHitbox attackHitbox = other.GetComponentInParent<AttackHitbox>();
-        if (attackHitbox != null)
-        {
-            if (attackHitbox.esUpperCut) LiftIntoTheAir(); // uppercut: lo lanza
-            else if (attackHitbox.esDiveAttack) DownFloor(); // ataque en picada: lo baja
-            else KeepOnAir(); // golpe normal: lo mantiene arriba
-            return;
-        }
+        if (attackHitbox == null) return;
 
-        if (other.gameObject.CompareTag("Player"))
-        {
-            damage++;
+        swordStunTimer = swordStunDuration; // aturdido: no lanza bombas por un momento
 
-            if (damage == 2)
-            {
-                Destroy(gameObject);
-            }
-        }
+        if (attackHitbox.esUpperCut) LiftIntoTheAir(); // uppercut: lo lanza
+        else if (attackHitbox.esDiveAttack) DownFloor(); // ataque en picada: lo baja
+        else KeepOnAir(); // golpe normal: lo mantiene arriba
+
+        TakeDamage(swordDamage);
+    }
+
+    private void OnDrawGizmosSelected() // dibuja el radio de detección en la escena
+    {
+        Gizmos.color = Color.yellow;
+        Gizmos.DrawWireSphere(transform.position, detectionRadius);
+        Gizmos.color = Color.red;
+        Gizmos.DrawWireSphere(transform.position, loseRadius); // si el player sale de aquí, lo pierde
     }
 }

@@ -109,10 +109,20 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::BombEnemy
   bombPrefab: {fileID: 1831670304968013563, guid: bc2cb0e4be6daa3408652eae2c411eb8, type: 3}
   shootPosition: {fileID: 4363717966656426193}
-  player: {fileID: 0}
+  player: {fileID: 5927443729385890624, guid: 3fd89ffc65d8ef042821913f0ef7964b, type: 3}
   agent: {fileID: 3444748214157634333}
   viewDistance: 12
+  detectionRadius: 5
   currentState: 0
+  maxHealth: 2
+  currentHealth: 0
+  swordDamage: 1
+  swordStunDuration: 0.5
+  redGemPrefab: {fileID: 4774385699574901028, guid: ce59f5622b99b7e468c74be1b2c3cfb6, type: 3}
+  greenGemPrefab: {fileID: 6015180740941682493, guid: 22a80ab46dd4ead438d944df98f05021, type: 3}
+  redGemCount: 5
+  greenGemChance: 0.3
+  gemSpawnRadius: 1
 --- !u!136 &5192792906890713407
 CapsuleCollider:
   m_ObjectHideFlags: 0
@@ -146,7 +156,7 @@ NavMeshAgent:
   m_Enabled: 1
   m_AgentTypeID: 0
   m_Radius: 0.5
-  m_Speed: 3.5
+  m_Speed: 1.5
   m_Acceleration: 8
   avoidancePriority: 50
   m_AngularSpeed: 120
