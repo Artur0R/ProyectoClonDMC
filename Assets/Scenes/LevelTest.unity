@@ -541,6 +541,17 @@ Transform:
   m_CorrespondingSourceObject: {fileID: 4395670693232812015, guid: eccc76aa1cf08834d9d606c54720d22e, type: 3}
   m_PrefabInstance: {fileID: 3473871210564250918}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &310810669 stripped
+MonoBehaviour:
+  m_CorrespondingSourceObject: {fileID: 2654424852702606894, guid: 522b7959180f5dc4ba8b4e50c8695bce, type: 3}
+  m_PrefabInstance: {fileID: 5284265099473022126}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3cbae4ee3cc83946a93d1e3451b19c2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::UI_Shop
 --- !u!1 &330585543
 GameObject:
   m_ObjectHideFlags: 0
@@ -2449,6 +2460,13 @@ PrefabInstance:
       propertyPath: m_Name
       value: Player
       objectReference: {fileID: 0}
+    - target: {fileID: 2766965650007163432, guid: 3fd89ffc65d8ef042821913f0ef7964b, type: 3}
+      propertyPath: m_ActionEvents.Array.data[21].m_PersistentCalls.m_Calls.Array.data[0].m_Target
+      value: 
+      objectReference: {fileID: 310810669}
+    - target: {fileID: 2766965650007163432, guid: 3fd89ffc65d8ef042821913f0ef7964b, type: 3}
+      propertyPath: m_ActionEvents.Array.data[21].m_PersistentCalls.m_Calls.Array.data[0].m_MethodName
+      value: OnToggleShop
     - target: {fileID: 2621357219694650954, guid: 3fd89ffc65d8ef042821913f0ef7964b, type: 3}
       propertyPath: m_TagString
       value: Player
@@ -3696,6 +3714,10 @@ PrefabInstance:
       propertyPath: m_AnchoredPosition.y
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 2654424852702606894, guid: 522b7959180f5dc4ba8b4e50c8695bce, type: 3}
+      propertyPath: stats
+      value: 
+      objectReference: {fileID: 1932868950}
     - target: {fileID: 4519998819232747466, guid: 522b7959180f5dc4ba8b4e50c8695bce, type: 3}
       propertyPath: m_AnchorMax.y
       value: 0

@@ -9,6 +9,7 @@ public class PlayerMovement : MonoBehaviour
     private Vector3 referenceRight;
 
     private PlayerCombat combat;
+    private PlayerStats stats;
 
     [Header("Movimiento")]
     private float gravity = -9.8f;
@@ -60,10 +61,12 @@ public class PlayerMovement : MonoBehaviour
         mainCamera = Camera.main;
         cc = GetComponent<CharacterController>();
         combat = GetComponent<PlayerCombat>();
+        stats = GetComponent<PlayerStats>();
     }
 
     private void Update()
     {
+        if (Time.timeScale == 0f) return;
         HandleMovement();
     }
 
@@ -74,14 +77,16 @@ public class PlayerMovement : MonoBehaviour
 
     public void OnJump(InputAction.CallbackContext context)
     {
+        if (Time.timeScale == 0f) return;
         if (!context.performed || !cc.isGrounded) return;
 
         if (combat != null && combat.IsAttacking)
             combat.CancelAttack();
 
         bool targeting = combat != null && combat.IsTargeting;
+        bool canTargetDash = stats != null && stats.hasTargetDash;
 
-        if (!targeting)
+        if (!targeting || !canTargetDash)
         {
             verticalVelocity.y = jumpForce;
             return;

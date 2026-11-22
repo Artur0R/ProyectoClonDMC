@@ -15,7 +15,7 @@ MonoBehaviour:
   baseMaxHealth: 100
   healthUpgradeAmount: 20
   maxHealthUpgrades: 5
-  startingOrbs: 0
+  startingOrbs: 9999
   baseDamage: 10
   comboDamageMultiplier: 1
   stabDamageMultiplier: 1.2
