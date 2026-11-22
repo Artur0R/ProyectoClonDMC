@@ -15,6 +15,7 @@ GameObject:
   - component: {fileID: 2766965650007163432}
   - component: {fileID: 9221783208653375336}
   - component: {fileID: 893738489861018125}
+  - component: {fileID: 8668794678902322431}
   - component: {fileID: 3183611691853799805}
   m_Layer: 0
   m_Name: Player
@@ -378,6 +379,21 @@ MonoBehaviour:
   rumbleDuration: 0.08
   shotLine: {fileID: 2175952959448961842}
   shotLineDuration: 0.1
+--- !u!114 &8668794678902322431
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 970624786061329509}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a9537fcbe2c4a194c8618e1049f14b76, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::AttackHitbox
+  enemyTag: Enemy
+  esUpperCut: 0
+  esDiveAttack: 0
 --- !u!114 &3183611691853799805
 MonoBehaviour:
   m_ObjectHideFlags: 0
