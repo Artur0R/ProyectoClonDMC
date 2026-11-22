@@ -221,7 +221,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4fa0ca20a52d0984cb2a6ba34e6c6cdb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HitEnemy
-  player: {fileID: 0}
+  player: {fileID: 5927443729385890624, guid: 3fd89ffc65d8ef042821913f0ef7964b, type: 3}
   hitDistance: 4
   currentState: 0
   damageInterval: 1
@@ -231,6 +231,15 @@ MonoBehaviour:
   knockBackDuration: 0.2
   knockBackHorizontalForce: 4
   knockBackVerticalForce: 2
+  maxHealth: 5
+  currentHealth: 0
+  swordDamage: 1
+  swordStunDuration: 0.5
+  redGemPrefab: {fileID: 4774385699574901028, guid: ce59f5622b99b7e468c74be1b2c3cfb6, type: 3}
+  greenGemPrefab: {fileID: 0}
+  redGemCount: 5
+  greenGemChance: 0.3
+  gemSpawnRadius: 1
 --- !u!136 &5664857589351953067
 CapsuleCollider:
   m_ObjectHideFlags: 0
