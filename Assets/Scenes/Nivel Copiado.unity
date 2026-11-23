@@ -2465,6 +2465,10 @@ PrefabInstance:
       propertyPath: m_Name
       value: Player
       objectReference: {fileID: 0}
+    - target: {fileID: 1383877765917996196, guid: 3fd89ffc65d8ef042821913f0ef7964b, type: 3}
+      propertyPath: m_Enabled
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 2766965650007163432, guid: 3fd89ffc65d8ef042821913f0ef7964b, type: 3}
       propertyPath: m_ActionEvents.Array.size
       value: 22
