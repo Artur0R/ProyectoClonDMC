@@ -210,6 +210,7 @@ public class BombEnemy : MonoBehaviour
     public void TakeDamage(int amount) // público para que también lo usen los disparos
     {
         currentHealth -= amount;
+        KeepOnAir();
         if (currentHealth <= 0) Die();
     }
 

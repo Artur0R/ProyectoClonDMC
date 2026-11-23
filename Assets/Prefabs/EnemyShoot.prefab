@@ -135,7 +135,7 @@ MonoBehaviour:
   bulletSpeed: 10
   fireRate: 1.2
   maxShootRange: 20
-  damage: 20
+  damage: 10
 --- !u!114 &3338785103948460919
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -159,7 +159,7 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 8
   eyePoint: {fileID: 4530831622593145778}
-  maxHealth: 10
+  maxHealth: 20
   currentHealth: 0
   invincivilityDuration: 0.3
   isInvincible: 0

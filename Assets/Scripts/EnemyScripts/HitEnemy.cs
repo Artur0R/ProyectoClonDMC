@@ -30,6 +30,7 @@ public class HitEnemy : MonoBehaviour
     private bool isKnockedBack = false;
     private float knockBackTimer = 0f;
     private Vector3 knockBackDirection;
+    private Vector3 airPosition;
 
     [Header("Uppercut")]
     private float airTime = 0f;
@@ -214,14 +215,22 @@ public class HitEnemy : MonoBehaviour
 
     public void KeepOnAir() // si le pegas mientras está en el aire, se queda arriba un poco más
     {
-        if (currentState == EnemyState.AirBorne) airTime = 1f;
+        if (currentState != EnemyState.AirBorne) return;
+
+        if (fallRoutine != null)
+        {
+            StopCoroutine(fallRoutine);
+            fallRoutine = null;
+            transform.position = airPosition; // vuelve a la altura de vuelo
+        }
+
+        airTime = Mathf.Min(Mathf.Max(airTime, 0f) + 0.5f, 2f);
     }
 
     public void DownFloor()
     {
+        if (fallRoutine != null) return;
         if (liftRoutine != null) StopCoroutine(liftRoutine);
-        if (fallRoutine != null) StopCoroutine(fallRoutine);
-
         airTime = -1f;
         fallRoutine = StartCoroutine(SoftFall());
     }
@@ -241,6 +250,7 @@ public class HitEnemy : MonoBehaviour
             yield return null;
         }
         transform.position = endPos;
+        airPosition = endPos;
     }
 
     private IEnumerator SoftFall()
@@ -262,6 +272,7 @@ public class HitEnemy : MonoBehaviour
         float elapsed = 0f;
         while (elapsed < fallDuration)
         {
+            if (airTime > 0f) { fallRoutine = null; yield break; }
             elapsed += Time.deltaTime;
             float t = elapsed / fallDuration;
             transform.position = Vector3.Lerp(startPos, endPos, t * t);
@@ -281,6 +292,7 @@ public class HitEnemy : MonoBehaviour
     public void TakeDamage(int amount) // público para que también lo usen los disparos
     {
         currentHealth -= amount;
+        KeepOnAir();
         if (currentHealth <= 0) Die();
     }
 

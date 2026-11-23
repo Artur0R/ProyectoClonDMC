@@ -233,9 +233,9 @@ MonoBehaviour:
   knockBackDuration: 0.2
   knockBackHorizontalForce: 4
   knockBackVerticalForce: 2
-  maxHealth: 5
+  maxHealth: 50
   currentHealth: 0
-  swordDamage: 1
+  swordDamage: 5
   swordStunDuration: 0.5
   redGemPrefab: {fileID: 4774385699574901028, guid: ce59f5622b99b7e468c74be1b2c3cfb6, type: 3}
   greenGemPrefab: {fileID: 6015180740941682493, guid: 22a80ab46dd4ead438d944df98f05021, type: 3}

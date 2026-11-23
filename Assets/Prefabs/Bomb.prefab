@@ -106,7 +106,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Bomb
   rb: {fileID: 2334956035869095491}
-  force: 32
+  flightTime: 1.2
+  damage: 20
   detectionRadius: 3
   player: {fileID: 0}
 --- !u!135 &2833246210165826586

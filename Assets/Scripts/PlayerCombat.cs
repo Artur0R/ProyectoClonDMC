@@ -488,20 +488,38 @@ public class PlayerCombat : MonoBehaviour
         if (Physics.Raycast(origin, dir, out RaycastHit hit, 100f, fireHitMask, QueryTriggerInteraction.Collide))
         {
             endPoint = hit.point;
-
-            if (hit.transform.CompareTag("Enemy"))
-            {
-                EnemigoA enemigo = hit.transform.GetComponent<EnemigoA>();
-                if (enemigo != null)
-                {
-                    enemigo.TakeDamage(playerStats != null ? playerStats.GetFireDamage() : 1);
-                }
-            }
+            TryDamageEnemy(hit.transform, playerStats != null ? playerStats.GetFireDamage() : 1);
         }
 
         ShowShotLine(origin, endPoint);
     }
 
+    private void TryDamageEnemy(Transform target, int damage)
+    {
+        if (target == null) return;
+        if (!target.CompareTag("Enemy")) return;
+
+        EnemigoA enemigoA = target.GetComponentInParent<EnemigoA>();
+        if (enemigoA != null)
+        {
+            enemigoA.TakeDamage(damage);
+            return;
+        }
+
+        HitEnemy hitEnemy = target.GetComponentInParent<HitEnemy>();
+        if (hitEnemy != null)
+        {
+            hitEnemy.TakeDamage(damage);
+            return;
+        }
+
+        BombEnemy bombEnemy = target.GetComponentInParent<BombEnemy>();
+        if (bombEnemy != null)
+        {
+            bombEnemy.TakeDamage(damage);
+            return;
+        }
+    }
 
 
     private void ShowShotLine(Vector3 start, Vector3 end)

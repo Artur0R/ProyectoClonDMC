@@ -115,7 +115,7 @@ MonoBehaviour:
   detectionRadius: 5
   loseRadius: 20
   currentState: 0
-  maxHealth: 2
+  maxHealth: 30
   currentHealth: 0
   swordDamage: 1
   swordStunDuration: 0.5

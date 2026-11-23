@@ -12,10 +12,13 @@ public class PlayerLight : MonoBehaviour
     public int lightCost = 200;         // monedas que cuesta encender la luz (una gema roja vale 100)
     public float lightDuration = 10f;   // segundos que dura encendida
     public float fadeDuration = 2f;     // los últimos segundos se va apagando de a poco
-    public float maxIntensity = 3f;
+    public float maxIntensity = 5f;
+    [Range(0f, 1f)]
+    public float relightThreshold = 0.8f; // porcentaje de la duración tras el cual se puede volver a encender
 
     private float lightTimer = 0f;
     public bool IsLightOn => lightTimer > 0f;
+    public bool CanRelight => !IsLightOn || lightTimer <= lightDuration * (1f - relightThreshold);
 
     void Start()
     {
@@ -33,8 +36,8 @@ public class PlayerLight : MonoBehaviour
     {
         if (!context.performed) return;
         if (playerLight == null) return;
-        if (IsLightOn) return; // ya está encendida, no cobra de nuevo
-        if (playerStats == null || !playerStats.TrySpendCoins(lightCost)) return; // no le alcanzan las monedas
+        if (!CanRelight) return;
+        if (playerStats == null || !playerStats.TrySpendCoins(lightCost)) return;
 
         lightTimer = lightDuration;
         playerLight.enabled = true;
