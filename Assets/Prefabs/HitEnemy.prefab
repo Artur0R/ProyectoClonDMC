@@ -221,11 +221,12 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 4fa0ca20a52d0984cb2a6ba34e6c6cdb, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::HitEnemy
-  player: {fileID: 5927443729385890624, guid: 3fd89ffc65d8ef042821913f0ef7964b, type: 3}
-  hitDistance: 4
+  player: {fileID: 0}
+  hitDistance: 1
   detectionRadius: 5
+  loseRadius: 15
   currentState: 0
-  damageInterval: 1
+  damageInterval: 2
   damageTimer: 0
   bounceDistance: 3
   attackDamage: 10
